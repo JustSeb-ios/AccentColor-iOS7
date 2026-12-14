@@ -363,6 +363,9 @@ static void ACCLoadPrefs(void) {
     ACCParseColorPref(ccPref, &gCCColor, &gCCUseGradient, &gCCGradientSpec);
     ACCParseColorPref(ncPref, &gNCColor, &gNCUseGradient, &gNCGradientSpec);
     ACCParseColorPref(dockPref, &gDockColor, &gDockUseGradient, &gDockGradientSpec);
+    if (!gCCColor) { gCCColor = gAccentColor; gCCUseGradient = gUseGradient; gCCGradientSpec = gGradientSpec; }
+    if (!gNCColor) { gNCColor = gAccentColor; gNCUseGradient = gUseGradient; gNCGradientSpec = gGradientSpec; }
+    if (!gDockColor) { gDockColor = gAccentColor; gDockUseGradient = gUseGradient; gDockGradientSpec = gGradientSpec; }
 
     /* Cache effective colors for label contrast. */
     gEffectiveHUDColor = ACCTintForSurface(ACCSurfaceVolumeHUD) ?: gAccentColor;
@@ -717,17 +720,16 @@ static void ACCApplyControlCenter(SBControlCenterContentContainerView *container
     if (ACCViewIsShown(backdrop)) {
         ACCApplyBlurSurface(backdrop, content, accessibility,
                             ACCSurfaceControlCenter, containerView, accessibility);
-        return;
-    }
-
-    if (ACCViewIsShown(accessibility)) {
+    } else if (ACCViewIsShown(accessibility)) {
         ACCRemoveOverlaysExcept(accessibility, containerView, backdrop, backdropParent, nil);
         ACCFillView(accessibility, ACCSurfaceControlCenter, -1.0f, YES);
-        return;
+    } else {
+        ACCRemoveOverlaysExcept(containerView, accessibility, backdrop, backdropParent, nil);
+        ACCFillView(containerView, ACCSurfaceControlCenter, -1.0f, NO);
     }
 
-    ACCRemoveOverlaysExcept(containerView, accessibility, backdrop, backdropParent, nil);
-    ACCFillView(containerView, ACCSurfaceControlCenter, -1.0f, NO);
+    UIColor *effective = ACCTintForSurface(ACCSurfaceControlCenter);
+    if (effective) ACCApplyReadableLabels(content ?: containerView, effective);
 }
 
 static void ACCApplyNotificationCenter(SBNotificationCenterViewController *viewController) {
@@ -752,17 +754,16 @@ static void ACCApplyNotificationCenter(SBNotificationCenterViewController *viewC
     if (ACCViewIsShown(backdrop)) {
         ACCApplyBlurSurface(backdrop, content, nil,
                             ACCSurfaceNotificationCenter, root, background);
-        return;
-    }
-
-    if (ACCViewIsShown(background)) {
+    } else if (ACCViewIsShown(background)) {
         ACCRemoveOverlaysExcept(background, root, backdrop, backdropParent, nil);
         ACCFillView(background, ACCSurfaceNotificationCenter, -1.0f, YES);
-        return;
+    } else {
+        ACCRemoveOverlaysExcept(root, background, backdrop, backdropParent, nil);
+        ACCFillView(root, ACCSurfaceNotificationCenter, -1.0f, NO);
     }
 
-    ACCRemoveOverlaysExcept(root, background, backdrop, backdropParent, nil);
-    ACCFillView(root, ACCSurfaceNotificationCenter, -1.0f, NO);
+    UIColor *effective = ACCTintForSurface(ACCSurfaceNotificationCenter);
+    if (effective) ACCApplyReadableLabels(content ?: root, effective);
 }
 
 static void ACCApplyVolumeHUD(SBHUDView *hudView) {
