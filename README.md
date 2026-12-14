@@ -50,8 +50,9 @@ Tienes dos opciones.
    - `Makefile`
    - `control`
    - `Tweak.xm`
+   - `AccentColor.plist` (el filtro de SpringBoard, va en la raiz)
    - `README.md`
-   - la carpeta `layout`
+   - la carpeta `layout` (contiene el panel de Ajustes)
 3. Pulsa **Commit changes**.
 4. Ahora crea el archivo del workflow:
    - Pulsa **Add file > Create new file**.
@@ -212,7 +213,7 @@ paquete desde Cydia.
 Makefile
 control
 Tweak.xm
-layout/Library/MobileSubstrate/DynamicLibraries/AccentColor.plist
+AccentColor.plist
 layout/Library/PreferenceLoader/Preferences/AccentColor.plist
 .github/workflows/build.yml
 README.md
@@ -221,5 +222,6 @@ README.md
 - `Makefile`: le dice a Theos como compilar para iOS 7 / armv7.
 - `control`: datos del paquete que ve Cydia.
 - `Tweak.xm`: el codigo del tweak.
+- `AccentColor.plist`: indica a MobileSubstrate que el tweak solo se cargue en SpringBoard.
 - `layout/...`: archivos que se instalan en el iPad.
 - `.github/workflows/build.yml`: compilacion automatica en GitHub.
