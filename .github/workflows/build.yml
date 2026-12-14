@@ -1,0 +1,35 @@
+name: Build tweak
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Cache Theos
+        uses: actions/cache@v4
+        with:
+          path: ${{ github.workspace }}/theos
+          key: theos-ubuntu-v1
+
+      - name: Install Theos
+        uses: Randomblock1/theos-action@v1
+
+      - name: Build package
+        run: make package FINALPACKAGE=1
+
+      - name: Show package
+        run: ls -l packages
+
+      - name: Upload .deb
+        uses: actions/upload-artifact@v4
+        with:
+          name: AccentColor-deb
+          path: packages/*.deb
+          if-no-files-found: error

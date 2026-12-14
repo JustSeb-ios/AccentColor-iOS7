@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>title</key>
+	<string>Accent Color</string>
+	<key>entry</key>
+	<dict>
+		<key>cell</key>
+		<string>PSLinkCell</string>
+		<key>label</key>
+		<string>Accent Color</string>
+	</dict>
+	<key>items</key>
+	<array>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>General</string>
+			<key>footerText</key>
+			<string>Color en formato HEX: RRGGBB o #RRGGBB. Ejemplos: 007AFF (azul), FF3B30 (rojo), 34C759 (verde), FF9500 (naranja), AF52DE (morado).</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>label</key>
+			<string>Activar</string>
+			<key>key</key>
+			<string>Enabled</string>
+			<key>defaults</key>
+			<string>com.sebas.accentcolor</string>
+			<key>default</key>
+			<true/>
+			<key>PostNotification</key>
+			<string>com.sebas.accentcolor.prefnoti</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSEditTextCell</string>
+			<key>label</key>
+			<string>Color HEX</string>
+			<key>key</key>
+			<string>HexColor</string>
+			<key>defaults</key>
+			<string>com.sebas.accentcolor</string>
+			<key>default</key>
+			<string>007AFF</string>
+			<key>bestGuess</key>
+			<string>007AFF</string>
+			<key>placeholder</key>
+			<string>007AFF</string>
+			<key>noAutoCorrect</key>
+			<true/>
+			<key>PostNotification</key>
+			<string>com.sebas.accentcolor.prefnoti</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>Intensidad</string>
+			<key>footerText</key>
+			<string>0.2 = muy transparente; 1.0 = color solido. Si los iconos no se leen bien, prueba un color mas claro u oscuro, o baja la intensidad.</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSliderCell</string>
+			<key>key</key>
+			<string>Opacity</string>
+			<key>defaults</key>
+			<string>com.sebas.accentcolor</string>
+			<key>default</key>
+			<real>0.8</real>
+			<key>min</key>
+			<real>0.2</real>
+			<key>max</key>
+			<real>1.0</real>
+			<key>showValue</key>
+			<true/>
+			<key>PostNotification</key>
+			<string>com.sebas.accentcolor.prefnoti</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>Aplicar en</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>label</key>
+			<string>Control Center</string>
+			<key>key</key>
+			<string>ApplyControlCenter</string>
+			<key>defaults</key>
+			<string>com.sebas.accentcolor</string>
+			<key>default</key>
+			<true/>
+			<key>PostNotification</key>
+			<string>com.sebas.accentcolor.prefnoti</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>label</key>
+			<string>Notification Center</string>
+			<key>key</key>
+			<string>ApplyNotificationCenter</string>
+			<key>defaults</key>
+			<string>com.sebas.accentcolor</string>
+			<key>default</key>
+			<true/>
+			<key>PostNotification</key>
+			<string>com.sebas.accentcolor.prefnoti</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>label</key>
+			<string>HUD de volumen</string>
+			<key>key</key>
+			<string>ApplyVolumeHUD</string>
+			<key>defaults</key>
+			<string>com.sebas.accentcolor</string>
+			<key>default</key>
+			<true/>
+			<key>PostNotification</key>
+			<string>com.sebas.accentcolor.prefnoti</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>footerText</key>
+			<string>Los cambios se aplican al abrir Control Center, Notification Center o el HUD de volumen. Si algo no cambia, cierra y vuelve a abrir esa pantalla.</string>
+		</dict>
+	</array>
+</dict>
+</plist>
