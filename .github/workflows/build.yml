@@ -21,6 +21,11 @@ jobs:
       - name: Install Theos
         uses: Randomblock1/theos-action@v1
 
+      - name: Fix SDK 9.3 (liblaunch stub)
+        run: |
+          cp "$THEOS/sdks/iPhoneOS10.3.sdk/usr/lib/system/liblaunch.tbd" \
+             "$THEOS/sdks/iPhoneOS9.3.sdk/usr/lib/system/liblaunch.tbd"
+
       - name: Build package
         run: make package FINALPACKAGE=1
 
