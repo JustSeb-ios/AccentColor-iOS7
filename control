@@ -1,8 +1,8 @@
 Package: com.sebas.accentcolor
 Name: Accent Color
-Version: 1.0.0
+Version: 1.1.1
 Architecture: iphoneos-arm
-Description: Colorea con un color HEX el fondo de Control Center, Notification Center y el HUD de volumen en iOS 7.
+Description: Colorea con una paleta (colores y degradados) o un color HEX el fondo de Control Center, Notification Center, el HUD de volumen, el Dock y las carpetas en iOS 7. Funciona con Reducir transparencia y mejora la legibilidad del texto.
 Maintainer: Sebas
 Author: Sebas
 Section: Tweaks

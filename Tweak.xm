@@ -2,16 +2,18 @@
 #import <Foundation/Foundation.h>
 #import <CoreFoundation/CoreFoundation.h>
 #import <QuartzCore/QuartzCore.h>
+#import <objc/runtime.h>
+#import <dispatch/dispatch.h>
 #import <substrate.h>
 
 #define ACC_PREFS_PATH @"/var/mobile/Library/Preferences/com.sebas.accentcolor.plist"
 #define ACC_NOTIFY_NAME "com.sebas.accentcolor.prefnoti"
 #define ACC_OVERLAY_TAG 0xACCE55
-#define ACC_DEFAULT_HEX @"007AFF"
+#define ACC_DEFAULT_HEX @"5AC8FA"
+#define ACC_GRAD_TAG 0xAC6DAD
 
 /*
- * These private classes exist in SpringBoard on iOS 7.1. We only declare the
- * bits we use so the compiler knows the types.
+ * Private SpringBoard classes from iOS 7.1. We only declare what we use.
  */
 @interface _UIBackdropView : UIView
 @end
@@ -28,12 +30,31 @@
 @interface SBHUDView : UIView
 @end
 
+@interface SBDockView : UIView
+@end
+
+@interface SBFolderView : UIView
+@end
+
+typedef NS_ENUM(NSInteger, ACCSurface) {
+    ACCSurfaceControlCenter,
+    ACCSurfaceNotificationCenter,
+    ACCSurfaceVolumeHUD,
+    ACCSurfaceDock,
+    ACCSurfaceFolder,
+};
+
 static BOOL gEnabled = YES;
 static BOOL gApplyControlCenter = YES;
 static BOOL gApplyNotificationCenter = YES;
 static BOOL gApplyVolumeHUD = YES;
+static BOOL gApplyDock = YES;
+static BOOL gApplyFolders = YES;
+static BOOL gLegibility = YES;
 static CGFloat gOpacity = 0.8f;
 static UIColor *gAccentColor = nil;
+static BOOL gUseGradient = NO;
+static NSString *gGradientSpec = nil;
 static Class gVolumeHUDClass = Nil;
 static CFAbsoluteTime gLastPrefsLoad = 0.0;
 
@@ -68,27 +89,95 @@ static UIColor *ACCColorFromHex(NSString *hex) {
                            alpha:1.0f];
 }
 
+static CGFloat ACCColorLuminance(UIColor *color) {
+    CGFloat r = 0.5f, g = 0.5f, b = 0.5f, a = 1.0f;
+    if (![color getRed:&r green:&g blue:&b alpha:&a]) return 0.5f;
+    return 0.2126f * r + 0.7152f * g + 0.0722f * b;
+}
+
+static UIColor *ACCDarkenedColor(UIColor *color, CGFloat amount) {
+    CGFloat r = 0.0f, g = 0.0f, b = 0.0f, a = 1.0f;
+    if (![color getRed:&r green:&g blue:&b alpha:&a]) return color;
+    if (amount < 0.0f) amount = 0.0f;
+    if (amount > 0.85f) amount = 0.85f;
+    CGFloat factor = 1.0f - amount;
+    return [UIColor colorWithRed:r * factor green:g * factor blue:b * factor alpha:a];
+}
+
+static void ACCParseGradientSpec(NSString *spec, UIColor **outA, UIColor **outB, BOOL *outVertical) {
+    if (outA) *outA = nil;
+    if (outB) *outB = nil;
+    if (outVertical) *outVertical = YES;
+    if (![spec isKindOfClass:[NSString class]]) return;
+    NSArray *parts = [spec componentsSeparatedByString:@";"];
+    if (parts.count < 2) return;
+    NSString *colorsPart = parts[0];
+    NSString *dirPart = [parts[1] lowercaseString];
+    NSArray *hexes = [colorsPart componentsSeparatedByString:@"-"];
+    if (hexes.count < 2) return;
+    UIColor *a = ACCColorFromHex(hexes[0]);
+    UIColor *b = ACCColorFromHex(hexes[1]);
+    if (!a || !b) return;
+    if (outA) *outA = a;
+    if (outB) *outB = b;
+    if (outVertical) *outVertical = ![dirPart isEqualToString:@"h"];
+}
+
+/*
+ * Legibility mode darkens the tint just a bit on the surfaces that show white
+ * text on top (volume HUD, Notification Center, Dock and folders). Control
+ * Center keeps the exact color because its controls are white line icons that
+ * read well on any tone.
+ */
+static UIColor *ACCTintForSurface(ACCSurface surface) {
+    UIColor *color = gAccentColor;
+    if (!color || !gLegibility) return color;
+
+    CGFloat lum = ACCColorLuminance(color);
+    CGFloat amount = 0.0f;
+    switch (surface) {
+        case ACCSurfaceVolumeHUD:
+            amount = 0.18f + 0.32f * lum;
+            break;
+        case ACCSurfaceNotificationCenter:
+            amount = 0.06f + 0.22f * lum;
+            break;
+        case ACCSurfaceFolder:
+            amount = 0.06f + 0.16f * lum;
+            break;
+        case ACCSurfaceDock:
+            amount = 0.04f + 0.12f * lum;
+            break;
+        case ACCSurfaceControlCenter:
+        default:
+            amount = 0.0f;
+            break;
+    }
+    return amount > 0.001f ? ACCDarkenedColor(color, amount) : color;
+}
+
 #pragma mark - Preferences
+
+static BOOL ACCBoolFromPrefs(NSDictionary *prefs, NSString *key, BOOL fallback) {
+    id value = [prefs objectForKey:key];
+    return value ? [value boolValue] : fallback;
+}
 
 static void ACCLoadPrefs(void) {
     NSDictionary *prefs = [NSDictionary dictionaryWithContentsOfFile:ACC_PREFS_PATH];
     if (![prefs isKindOfClass:[NSDictionary class]]) prefs = nil;
 
-    id value = [prefs objectForKey:@"Enabled"];
-    gEnabled = value ? [value boolValue] : YES;
+    gEnabled = ACCBoolFromPrefs(prefs, @"Enabled", YES);
+    gApplyControlCenter = ACCBoolFromPrefs(prefs, @"ApplyControlCenter", YES);
+    gApplyNotificationCenter = ACCBoolFromPrefs(prefs, @"ApplyNotificationCenter", YES);
+    gApplyVolumeHUD = ACCBoolFromPrefs(prefs, @"ApplyVolumeHUD", YES);
+    gApplyDock = ACCBoolFromPrefs(prefs, @"ApplyDock", YES);
+    gApplyFolders = ACCBoolFromPrefs(prefs, @"ApplyFolders", YES);
+    gLegibility = ACCBoolFromPrefs(prefs, @"Legibility", YES);
 
-    value = [prefs objectForKey:@"ApplyControlCenter"];
-    gApplyControlCenter = value ? [value boolValue] : YES;
-
-    value = [prefs objectForKey:@"ApplyNotificationCenter"];
-    gApplyNotificationCenter = value ? [value boolValue] : YES;
-
-    value = [prefs objectForKey:@"ApplyVolumeHUD"];
-    gApplyVolumeHUD = value ? [value boolValue] : YES;
-
-    value = [prefs objectForKey:@"Opacity"];
-    if (value) {
-        CGFloat opacity = [value floatValue];
+    id opacityValue = [prefs objectForKey:@"Opacity"];
+    if (opacityValue) {
+        CGFloat opacity = [opacityValue floatValue];
         if (opacity < 0.0f) opacity = 0.0f;
         if (opacity > 1.0f) opacity = 1.0f;
         gOpacity = opacity;
@@ -96,10 +185,24 @@ static void ACCLoadPrefs(void) {
         gOpacity = 0.8f;
     }
 
-    NSString *hex = [prefs objectForKey:@"HexColor"];
-    UIColor *color = ACCColorFromHex(hex);
-    if (!color) color = ACCColorFromHex(ACC_DEFAULT_HEX);
-    gAccentColor = color;
+    NSString *hexPref = [prefs objectForKey:@"HexColor"];
+    if (![hexPref isKindOfClass:[NSString class]] || hexPref.length == 0) {
+        hexPref = ACC_DEFAULT_HEX;
+    }
+
+    gUseGradient = [hexPref hasPrefix:@"GRAD:"];
+    if (gUseGradient) {
+        gGradientSpec = [hexPref copy];
+        UIColor *ga = nil, *gb = nil;
+        BOOL gv = YES;
+        ACCParseGradientSpec(gGradientSpec, &ga, &gb, &gv);
+        gAccentColor = ga ?: ACCColorFromHex(@"5AC8FA");
+    } else {
+        gGradientSpec = nil;
+        UIColor *color = ACCColorFromHex(hexPref);
+        if (!color) color = ACCColorFromHex(ACC_DEFAULT_HEX);
+        gAccentColor = color;
+    }
 
     gLastPrefsLoad = CFAbsoluteTimeGetCurrent();
 }
@@ -110,18 +213,123 @@ static void ACCRefreshPrefsIfNeeded(void) {
     }
 }
 
+static void ACCApplyControlCenter(SBControlCenterContentContainerView *containerView);
+static void ACCApplyVolumeHUD(SBHUDView *hudView);
+static void ACCApplyDock(SBDockView *dockView);
+static void ACCApplyFolder(SBFolderView *folderView);
+
+/* Re-tints already visible surfaces (mainly the Dock and open folders) so a
+ * change in Settings is reflected without a respring. */
+static void ACCRefreshVisibleSurfaces(void) {
+    Class dockClass = NSClassFromString(@"SBDockView");
+    Class folderClass = NSClassFromString(@"SBFolderView");
+    Class hudClass = NSClassFromString(@"SBHUDView");
+    Class controlCenterClass = NSClassFromString(@"SBControlCenterContentContainerView");
+
+    NSMutableArray *stack = [NSMutableArray array];
+    for (UIWindow *window in [UIApplication sharedApplication].windows) {
+        [stack addObject:window];
+    }
+
+    while (stack.count > 0) {
+        UIView *view = [stack lastObject];
+        [stack removeLastObject];
+
+        if (dockClass && [view isKindOfClass:dockClass]) {
+            ACCApplyDock((SBDockView *)view);
+        } else if (folderClass && [view isKindOfClass:folderClass]) {
+            ACCApplyFolder((SBFolderView *)view);
+        } else if (hudClass && [view isKindOfClass:hudClass]) {
+            ACCApplyVolumeHUD((SBHUDView *)view);
+        } else if (controlCenterClass && [view isKindOfClass:controlCenterClass]) {
+            ACCApplyControlCenter((SBControlCenterContentContainerView *)view);
+        }
+
+        [stack addObjectsFromArray:view.subviews];
+    }
+}
+
 static void ACCPrefsChanged(CFNotificationCenterRef center,
                             void *observer,
                             CFStringRef name,
                             const void *object,
                             CFDictionaryRef userInfo) {
     ACCLoadPrefs();
+
+    static BOOL refreshScheduled = NO;
+    if (refreshScheduled) return;
+    refreshScheduled = YES;
+    dispatch_async(dispatch_get_main_queue(), ^{
+        refreshScheduled = NO;
+        ACCRefreshVisibleSurfaces();
+    });
 }
+
+#pragma mark - Runtime helpers
+
+/* MSHookIvar dereferences without checking, so look the ivar up first. */
+static id ACCGetIvar(id object, const char *name) {
+    if (!object) return nil;
+    Ivar ivar = class_getInstanceVariable(object_getClass(object), name);
+    if (!ivar) return nil;
+    void *pointer = (char *)(__bridge void *)object + ivar_getOffset(ivar);
+    __unsafe_unretained id value = *(__unsafe_unretained id *)pointer;
+    return value;
+}
+
+static BOOL ACCViewIsShown(UIView *view) {
+    return view != nil && view.superview != nil && !view.hidden && view.alpha > 0.02f;
+}
+
+static UIView *ACCFindSubviewOfClass(UIView *view, Class cls, NSUInteger depth) {
+    if (!view || !cls || depth == 0) return nil;
+    for (UIView *subview in view.subviews) {
+        if ([subview isKindOfClass:cls]) return subview;
+        UIView *found = ACCFindSubviewOfClass(subview, cls, depth - 1);
+        if (found) return found;
+    }
+    return nil;
+}
+
+/* Picks the visible background that sits highest in the subview stack. */
+static UIView *ACCTopmostShownView(UIView *parent, UIView **candidates, NSUInteger count) {
+    UIView *best = nil;
+    NSUInteger bestIndex = 0;
+    for (NSUInteger i = 0; i < count; i++) {
+        UIView *candidate = candidates[i];
+        if (!ACCViewIsShown(candidate)) continue;
+        NSUInteger index = [parent.subviews indexOfObjectIdenticalTo:candidate];
+        if (index == NSNotFound) continue;
+        if (!best || index > bestIndex) {
+            best = candidate;
+            bestIndex = index;
+        }
+    }
+    return best;
+}
+
+/*
+ * The rounded shape is sometimes drawn by a child layer instead of the view
+ * itself (Dock and folder backgrounds). Take the biggest corner radius we can
+ * find nearby so the tint matches the blur underneath.
+ */
+static CGFloat ACCEffectiveRadius(UIView *view, CGFloat fallback, NSUInteger depth) {
+    if (!view) return fallback;
+    CGFloat radius = view.layer.cornerRadius;
+    if (radius > fallback) fallback = radius;
+    if (depth == 0) return fallback;
+    for (UIView *subview in view.subviews) {
+        fallback = ACCEffectiveRadius(subview, fallback, depth - 1);
+    }
+    return fallback;
+}
+
+/* A view can exist but be hidden (for example a blur replaced by an opaque
+ * background when Reduce Transparency is on). */
 
 #pragma mark - Overlay
 
-/* Direct child lookup: viewWithTag: recurses, which would confuse the two
- * possible overlay containers (parent view and backdrop view). */
+/* Direct child lookup: viewWithTag: recurses, which would confuse containers. */
 static UIView *ACCOverlayIn(UIView *view) {
     if (!view) return nil;
     for (UIView *subview in view.subviews) {
@@ -130,111 +338,240 @@ static UIView *ACCOverlayIn(UIView *view) {
     return nil;
 }
 
-/*
- * Adds a colored layer over the _UIBackdropView. It is placed:
- *  - below the surface content when content is a sibling (so icons/labels
- *    stay on top),
- *  - inside the backdrop when the content lives there or when the surface has
- *    nothing else (volume HUD), so masks and rounded corners are respected.
- *
- * enabled == NO removes any overlay previously created.
- */
-static void ACCApplyOverlay(UIView *backdrop, UIView *content, UIView *coverSibling, BOOL enabled) {
-    if (!backdrop) return;
+static void ACCRemoveOverlayFrom(UIView *view) {
+    UIView *overlay = ACCOverlayIn(view);
+    if (overlay) [overlay removeFromSuperview];
+}
 
-    UIView *parent = backdrop.superview;
-    if (!parent && !content) return;
-
-    UIView *container = nil;
-    BOOL insertBelowContent = NO;
-
-    if (parent && content && content.superview == parent) {
-        container = parent;
-        insertBelowContent = YES;
-    } else if (content && content.superview == backdrop) {
-        container = backdrop;
-        insertBelowContent = YES;
-    } else if (!content) {
-        /* Volume HUD (and any early layout call): go inside the backdrop so
-         * its masks / rounded corners clip the overlay. */
-        container = backdrop;
-    } else {
-        container = parent ? parent : backdrop;
-    }
-
-    /* Remove leftovers from a previous layout in the other container. */
-    if (parent && container != parent) {
-        UIView *stale = ACCOverlayIn(parent);
-        if (stale) [stale removeFromSuperview];
-    }
-    if (container != backdrop) {
-        UIView *stale = ACCOverlayIn(backdrop);
-        if (stale) [stale removeFromSuperview];
-    }
-
-    UIView *overlay = ACCOverlayIn(container);
-
-    if (!enabled || !gAccentColor) {
-        if (overlay) [overlay removeFromSuperview];
-        return;
-    }
-
-    if (!overlay) {
-        overlay = [[UIView alloc] init];
-        overlay.tag = ACC_OVERLAY_TAG;
-        overlay.userInteractionEnabled = NO;
-        overlay.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
-    }
-
-    if (overlay.superview != container) {
-        [container addSubview:overlay];
-    }
-
-    CGRect frame;
-    if (container == parent) {
-        frame = backdrop.frame;
-        if (CGRectIsEmpty(frame)) frame = parent.bounds;
-    } else {
-        frame = backdrop.bounds;
-    }
-    overlay.frame = frame;
-
-    overlay.backgroundColor = gAccentColor;
-    overlay.alpha = gOpacity;
-
-    CGFloat radius = backdrop.layer.cornerRadius;
-    overlay.layer.cornerRadius = radius;
-    overlay.layer.masksToBounds = (radius > 0.0f);
-
-    if (insertBelowContent) {
-        [container insertSubview:overlay belowSubview:content];
-    } else if (container == parent) {
-        if (coverSibling && coverSibling.superview == parent && coverSibling != backdrop) {
-            [parent insertSubview:overlay aboveSubview:coverSibling];
-        } else {
-            [parent insertSubview:overlay aboveSubview:backdrop];
-        }
-    } else {
-        [backdrop bringSubviewToFront:overlay];
+static void ACCRemoveOverlaysExcept(UIView *keep, UIView *a, UIView *b, UIView *c, UIView *d) {
+    UIView *views[4] = {a, b, c, d};
+    for (int i = 0; i < 4; i++) {
+        UIView *view = views[i];
+        if (view && view != keep) ACCRemoveOverlayFrom(view);
     }
 }
 
+static UIView *ACCMakeSolidOverlay(void) {
+    UIView *overlay = [[UIView alloc] init];
+    overlay.tag = ACC_OVERLAY_TAG;
+    overlay.userInteractionEnabled = NO;
+    overlay.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+    return overlay;
+}
+
+static void ACCApplyGradientToView(UIView *overlayView, CGRect bounds, CGFloat radius) {
+    UIColor *ca = nil, *cb = nil;
+    BOOL vertical = YES;
+    ACCParseGradientSpec(gGradientSpec, &ca, &cb, &vertical);
+    if (!ca || !cb) return;
+
+    CAGradientLayer *grad = nil;
+    for (CALayer *layer in overlayView.layer.sublayers) {
+        if (layer.name && [layer.name isEqualToString:@"ACGradient"]) {
+            grad = (CAGradientLayer *)layer;
+            break;
+        }
+    }
+    if (!grad) {
+        grad = [CAGradientLayer layer];
+        grad.name = @"ACGradient";
+        [overlayView.layer insertSublayer:grad atIndex:0];
+    }
+
+    grad.frame = CGRectMake(0, 0, bounds.size.width, bounds.size.height);
+    grad.colors = @[ (id)ca.CGColor, (id)cb.CGColor ];
+    grad.startPoint = CGPointMake(0, 0);
+    grad.endPoint = vertical ? CGPointMake(0, 1) : CGPointMake(1, 0);
+    grad.cornerRadius = radius;
+    grad.masksToBounds = (radius > 0.0f);
+    overlayView.layer.cornerRadius = radius;
+    overlayView.layer.masksToBounds = (radius > 0.0f);
+    overlayView.backgroundColor = [UIColor clearColor];
+}
+
+/*
+ * Blurred surfaces: the tint goes inside the _UIBackdropView (so its masks and
+ * rounded corners clip the color). If the surface content is a child of the
+ * backdrop the overlay stays below it; if content is a sibling the overlay is
+ * placed in the parent, right above the backdrop and below the content.
+ */
+static void ACCApplyBlurSurface(UIView *backdrop, UIView *content, UIView *coverSibling,
+                                ACCSurface surface, UIView *extraA, UIView *extraB) {
+    if (!ACCViewIsShown(backdrop)) return;
+
+    UIView *parent = backdrop.superview;
+    UIView *container = backdrop;
+    BOOL overlayInParent = NO;
+    BOOL belowContent = NO;
+
+    if (content && content.superview == backdrop) {
+        container = backdrop;
+        belowContent = YES;
+    } else if (parent && content && content.superview == parent) {
+        container = parent;
+        overlayInParent = YES;
+        belowContent = YES;
+    }
+
+    ACCRemoveOverlaysExcept(container, parent, backdrop, extraA, extraB);
+
+    UIView *overlay = ACCOverlayIn(container);
+    if (!overlay) overlay = ACCMakeSolidOverlay();
+
+    overlay.alpha = gOpacity;
+
+    if (overlayInParent) {
+        overlay.frame = backdrop.frame;
+        CGFloat r = backdrop.layer.cornerRadius;
+        overlay.layer.masksToBounds = (r > 0.0f);
+        if (gUseGradient) {
+            ACCApplyGradientToView(overlay, overlay.bounds, r);
+        } else {
+            for (CALayer *layer in overlay.layer.sublayers) {
+                if (layer.name && [layer.name isEqualToString:@"ACGradient"]) [layer removeFromSuperlayer];
+            }
+            overlay.backgroundColor = ACCTintForSurface(surface);
+            overlay.layer.cornerRadius = r;
+        }
+        if (overlay.superview != container) [container addSubview:overlay];
+        if (belowContent && content) {
+            [container insertSubview:overlay belowSubview:content];
+        } else if (coverSibling && coverSibling.superview == container && coverSibling != backdrop) {
+            [container insertSubview:overlay aboveSubview:coverSibling];
+        } else {
+            [container insertSubview:overlay aboveSubview:backdrop];
+        }
+    } else {
+        overlay.frame = backdrop.bounds;
+        CGFloat r = backdrop.layer.cornerRadius;
+        overlay.layer.masksToBounds = (r > 0.0f);
+        if (gUseGradient) {
+            ACCApplyGradientToView(overlay, overlay.bounds, r);
+        } else {
+            for (CALayer *layer in overlay.layer.sublayers) {
+                if (layer.name && [layer.name isEqualToString:@"ACGradient"]) [layer removeFromSuperlayer];
+            }
+            overlay.backgroundColor = ACCTintForSurface(surface);
+            overlay.layer.cornerRadius = r;
+        }
+        if (overlay.superview != container) [container addSubview:overlay];
+        if (belowContent && content) {
+            [container insertSubview:overlay belowSubview:content];
+        } else {
+            [container bringSubviewToFront:overlay];
+        }
+    }
+}
+
+/*
+ * Opaque/plain surfaces (Reduce Transparency, Dock and folders): the tint is
+ * added as a subview. atFront == YES for pure background views (their own
+ * blur renderer is made of subviews); atFront == NO when the view also holds
+ * content that must stay visible.
+ */
+static void ACCFillView(UIView *view, ACCSurface surface, CGFloat radiusOverride, BOOL atFront) {
+    if (!view) return;
+
+    UIView *overlay = ACCOverlayIn(view);
+    if (!overlay) {
+        overlay = ACCMakeSolidOverlay();
+        if (atFront) {
+            [view addSubview:overlay];
+        } else {
+            [view insertSubview:overlay atIndex:0];
+        }
+    } else if (overlay.superview != view) {
+        if (atFront) {
+            [view addSubview:overlay];
+        } else {
+            [view insertSubview:overlay atIndex:0];
+        }
+    } else if (atFront) {
+        [view bringSubviewToFront:overlay];
+    } else {
+        [view insertSubview:overlay atIndex:0];
+    }
+
+    CGFloat radius = radiusOverride;
+    if (radius < 0.0f) radius = ACCEffectiveRadius(view, 0.0f, 2);
+    if (radius < 0.0f) radius = 0.0f;
+
+    overlay.frame = view.bounds;
+    overlay.alpha = gOpacity;
+    overlay.layer.masksToBounds = (radius > 0.0f);
+
+    if (gUseGradient) {
+        ACCApplyGradientToView(overlay, overlay.bounds, radius);
+    } else {
+        for (CALayer *layer in overlay.layer.sublayers) {
+            if (layer.name && [layer.name isEqualToString:@"ACGradient"]) [layer removeFromSuperlayer];
+        }
+        overlay.backgroundColor = ACCTintForSurface(surface);
+        overlay.layer.cornerRadius = radius;
+    }
+}
+
+#pragma mark - Surfaces
+
 static void ACCApplyControlCenter(SBControlCenterContentContainerView *containerView) {
     ACCRefreshPrefsIfNeeded();
-    UIView *accessibilityBackground = MSHookIvar<UIView *>(containerView, "_accessibilityBackgroundView");
-    ACCApplyOverlay(containerView.backdropView,
-                    containerView.contentView,
-                    accessibilityBackground,
-                    gEnabled && gApplyControlCenter);
+
+    UIView *accessibility = ACCGetIvar(containerView, "_accessibilityBackgroundView");
+    _UIBackdropView *backdrop = containerView.backdropView;
+    UIView *content = containerView.contentView;
+    UIView *backdropParent = backdrop.superview;
+    BOOL on = gEnabled && gApplyControlCenter && gAccentColor && gOpacity > 0.001f;
+
+    if (!on) {
+        ACCRemoveOverlaysExcept(nil, containerView, accessibility, backdrop, backdropParent);
+        return;
+    }
+
+    if (ACCViewIsShown(backdrop)) {
+        ACCApplyBlurSurface(backdrop, content, accessibility,
+                            ACCSurfaceControlCenter, containerView, accessibility);
+        return;
+    }
+
+    if (ACCViewIsShown(accessibility)) {
+        ACCRemoveOverlaysExcept(accessibility, containerView, backdrop, backdropParent, nil);
+        ACCFillView(accessibility, ACCSurfaceControlCenter, -1.0f, YES);
+        return;
+    }
+
+    ACCRemoveOverlaysExcept(containerView, accessibility, backdrop, backdropParent, nil);
+    ACCFillView(containerView, ACCSurfaceControlCenter, -1.0f, NO);
 }
 
 static void ACCApplyNotificationCenter(SBNotificationCenterViewController *viewController) {
     ACCRefreshPrefsIfNeeded();
-    UIView *content = MSHookIvar<UIView *>(viewController, "_contentView");
-    ACCApplyOverlay(viewController.backdropView,
-                    content,
-                    nil,
-                    gEnabled && gApplyNotificationCenter);
+
+    UIView *root = viewController.view;
+    UIView *background = ACCGetIvar(viewController, "_backgroundView");
+    _UIBackdropView *backdrop = viewController.backdropView;
+    UIView *content = ACCGetIvar(viewController, "_contentView");
+    UIView *backdropParent = backdrop.superview;
+    BOOL on = gEnabled && gApplyNotificationCenter && gAccentColor && gOpacity > 0.001f;
+
+    if (!on) {
+        ACCRemoveOverlaysExcept(nil, root, background, backdrop, backdropParent);
+        return;
+    }
+
+    if (ACCViewIsShown(backdrop)) {
+        ACCApplyBlurSurface(backdrop, content, nil,
+                            ACCSurfaceNotificationCenter, root, background);
+        return;
+    }
+
+    if (ACCViewIsShown(background)) {
+        ACCRemoveOverlaysExcept(background, root, backdrop, backdropParent, nil);
+        ACCFillView(background, ACCSurfaceNotificationCenter, -1.0f, YES);
+        return;
+    }
+
+    ACCRemoveOverlaysExcept(root, background, backdrop, backdropParent, nil);
+    ACCFillView(root, ACCSurfaceNotificationCenter, -1.0f, NO);
 }
 
 static void ACCApplyVolumeHUD(SBHUDView *hudView) {
@@ -244,8 +581,85 @@ static void ACCApplyVolumeHUD(SBHUDView *hudView) {
     if (!gVolumeHUDClass || ![hudView isKindOfClass:gVolumeHUDClass]) return;
 
     ACCRefreshPrefsIfNeeded();
-    _UIBackdropView *backdrop = MSHookIvar<_UIBackdropView *>(hudView, "_backdropView");
-    ACCApplyOverlay(backdrop, nil, nil, gEnabled && gApplyVolumeHUD);
+
+    _UIBackdropView *backdrop = ACCGetIvar(hudView, "_backdropView");
+    UIView *backdropParent = backdrop.superview;
+    BOOL on = gEnabled && gApplyVolumeHUD && gAccentColor && gOpacity > 0.001f;
+
+    if (!on) {
+        ACCRemoveOverlaysExcept(nil, hudView, backdrop, backdropParent, nil);
+        return;
+    }
+
+    if (ACCViewIsShown(backdrop)) {
+        ACCApplyBlurSurface(backdrop, nil, nil,
+                            ACCSurfaceVolumeHUD, hudView, nil);
+        return;
+    }
+
+    CGFloat radius = backdrop ? backdrop.layer.cornerRadius : 12.0f;
+    if (radius <= 0.0f) radius = 12.0f;
+
+    ACCRemoveOverlaysExcept(hudView, backdrop, backdropParent, nil, nil);
+    ACCFillView(hudView, ACCSurfaceVolumeHUD, radius, NO);
+}
+
+static void ACCApplyDock(SBDockView *dockView) {
+    ACCRefreshPrefsIfNeeded();
+
+    UIView *background = ACCGetIvar(dockView, "_backgroundView");
+    UIView *backgroundImage = ACCGetIvar(dockView, "_backgroundImageView");
+    UIView *accessibility = ACCGetIvar(dockView, "_accessibilityBackgroundView");
+    BOOL on = gEnabled && gApplyDock && gAccentColor && gOpacity > 0.001f;
+
+    if (!on) {
+        ACCRemoveOverlaysExcept(nil, dockView, background, backgroundImage, accessibility);
+        return;
+    }
+
+    UIView *candidates[3] = {background, backgroundImage, accessibility};
+    UIView *target = ACCTopmostShownView(dockView, candidates, 3);
+
+    if (target) {
+        ACCRemoveOverlaysExcept(target, dockView, background, backgroundImage, accessibility);
+        ACCFillView(target, ACCSurfaceDock, -1.0f, YES);
+        return;
+    }
+
+    ACCRemoveOverlaysExcept(dockView, background, backgroundImage, accessibility, nil);
+    ACCFillView(dockView, ACCSurfaceDock, -1.0f, NO);
+}
+
+static void ACCApplyFolder(SBFolderView *folderView) {
+    ACCRefreshPrefsIfNeeded();
+
+    /* SBRootFolderView (the home screen) is a SBFolderView subclass without a
+     * background ivar; the check also keeps us away from the Dock. */
+    UIView *background = ACCGetIvar(folderView, "_backgroundView");
+    if (!background) {
+        /* Some iPad folder variants keep SBFolderBackgroundView as a plain
+         * subview instead of an ivar. */
+        background = ACCFindSubviewOfClass(folderView,
+                                           NSClassFromString(@"SBFolderBackgroundView"), 3);
+    }
+    BOOL on = gEnabled && gApplyFolders && gAccentColor && gOpacity > 0.001f;
+
+    if (!background) {
+        if (!on) ACCRemoveOverlayFrom(folderView);
+        return;
+    }
+
+    UIView *accessibility = ACCGetIvar(background, "_accessibilityBackgroundView");
+
+    if (!on) {
+        ACCRemoveOverlaysExcept(nil, folderView, background, accessibility, nil);
+        return;
+    }
+
+    /* The icons live on the folder view, not inside this background view, so
+     * the overlay can safely go on top of it in both blur and opaque modes. */
+    ACCRemoveOverlaysExcept(background, folderView, accessibility, nil, nil);
+    ACCFillView(background, ACCSurfaceFolder, -1.0f, YES);
 }
 
 #pragma mark - Hooks
@@ -263,6 +677,11 @@ static void ACCApplyVolumeHUD(SBHUDView *hudView) {
 }
 
 - (void)_updateBackground {
+    %orig;
+    ACCApplyControlCenter(self);
+}
+
+- (void)_accessibilityBackgroundContrastDidChange:(id)notification {
     %orig;
     ACCApplyControlCenter(self);
 }
@@ -296,6 +715,11 @@ static void ACCApplyVolumeHUD(SBHUDView *hudView) {
     ACCApplyNotificationCenter(self);
 }
 
+- (void)_backgroundContrastDidChange:(id)notification {
+    %orig;
+    ACCApplyNotificationCenter(self);
+}
+
 %end
 
 %hook SBHUDView
@@ -303,6 +727,49 @@ static void ACCApplyVolumeHUD(SBHUDView *hudView) {
 - (void)layoutSubviews {
     %orig;
     ACCApplyVolumeHUD(self);
+}
+
+%end
+
+%hook SBDockView
+
+- (void)layoutSubviews {
+    %orig;
+    ACCApplyDock(self);
+}
+
+- (void)_backgroundContrastDidChange:(id)notification {
+    %orig;
+    ACCApplyDock(self);
+}
+
+- (void)wallpaperDidChangeForVariant:(long long)variant {
+    %orig;
+    ACCApplyDock(self);
+}
+
+%end
+
+%hook SBFolderView
+
+- (void)layoutSubviews {
+    %orig;
+    ACCApplyFolder(self);
+}
+
+- (void)prepareToOpen {
+    %orig;
+    ACCApplyFolder(self);
+}
+
+- (void)didAnimate {
+    %orig;
+    ACCApplyFolder(self);
+}
+
+- (void)_backgroundContrastDidChange:(id)notification {
+    %orig;
+    ACCApplyFolder(self);
 }
 
 %end

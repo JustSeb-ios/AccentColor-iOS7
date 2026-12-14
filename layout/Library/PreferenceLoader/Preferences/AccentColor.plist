@@ -17,21 +17,149 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>label</key>
-			<string>General</string>
+			<string>Color</string>
 			<key>footerText</key>
-			<string>Color en formato HEX: RRGGBB o #RRGGBB. Ejemplos: 007AFF (azul), FF3B30 (rojo), 34C759 (verde), FF9500 (naranja), AF52DE (morado).</string>
+			<string>Elige un color o un degradado de la paleta (Degradé …) o escribe tu propio HEX (RRGGBB, #RRGGBB o RGB). Los degradados son fijos (no transparentes de iPhone 5s) y van de arriba a abajo.</string>
 		</dict>
 		<dict>
 			<key>cell</key>
-			<string>PSSwitchCell</string>
+			<string>PSLinkListCell</string>
 			<key>label</key>
-			<string>Activar</string>
+			<string>Paleta de colores</string>
 			<key>key</key>
-			<string>Enabled</string>
+			<string>HexColor</string>
 			<key>defaults</key>
 			<string>com.sebas.accentcolor</string>
 			<key>default</key>
-			<true/>
+			<string>5AC8FA</string>
+			<key>detail</key>
+			<string>PSListItemsController</string>
+			<key>shortTitles</key>
+			<array>
+				<string>Cielo</string>
+				<string>Azul</string>
+				<string>Hielo</string>
+				<string>Acero</string>
+				<string>Marino</string>
+				<string>Turquesa</string>
+				<string>Menta</string>
+				<string>Teal</string>
+				<string>Verde</string>
+				<string>Bosque</string>
+				<string>Lima</string>
+				<string>Amarillo</string>
+				<string>Ámbar</string>
+				<string>Oro</string>
+				<string>Naranja</string>
+				<string>Coral</string>
+				<string>Terracota</string>
+				<string>Rojo</string>
+				<string>Carmesí</string>
+				<string>Vino</string>
+				<string>Rosa</string>
+				<string>Palo</string>
+				<string>Fucsia</string>
+				<string>Morado</string>
+				<string>Lavanda</string>
+				<string>Violeta</string>
+				<string>Grafito</string>
+				<string>Pizarra</string>
+				<string>Arena</string>
+				<string>Humo</string>
+				<string>Negro</string>
+				<string>Degradé Azul</string>
+				<string>Degradé Atardecer</string>
+				<string>Degradé Océano</string>
+				<string>Degradé Menta</string>
+				<string>Degradé Noche</string>
+				<string>Degradé Fuego</string>
+				<string>Degradé Lavanda</string>
+				<string>Degradé Rosa</string>
+			</array>
+			<key>validTitles</key>
+			<array>
+				<string>Azul cielo (5AC8FA)</string>
+				<string>Azul iOS (007AFF)</string>
+				<string>Azul hielo (9ED8F5)</string>
+				<string>Azul acero (4A6FA5)</string>
+				<string>Azul marino (1F3A5F)</string>
+				<string>Turquesa (30B0C7)</string>
+				<string>Menta (00C7BE)</string>
+				<string>Verde azulado (2A9D8F)</string>
+				<string>Verde iOS (34C759)</string>
+				<string>Verde bosque (2E7D32)</string>
+				<string>Lima (9ACD32)</string>
+				<string>Amarillo (FFCC00)</string>
+				<string>Ámbar (FFB300)</string>
+				<string>Dorado (D4A017)</string>
+				<string>Naranja (FF9500)</string>
+				<string>Coral (FF6B4A)</string>
+				<string>Terracota (C96A4B)</string>
+				<string>Rojo (FF3B30)</string>
+				<string>Carmesí (C62828)</string>
+				<string>Vino (7B1E3A)</string>
+				<string>Rosa (FF2D55)</string>
+				<string>Rosa palo (E8A0BF)</string>
+				<string>Fucsia (D63384)</string>
+				<string>Morado (AF52DE)</string>
+				<string>Lavanda (9B8AC4)</string>
+				<string>Violeta (5E3A87)</string>
+				<string>Grafito (3A3A3C)</string>
+				<string>Pizarra (4A5568)</string>
+				<string>Arena (C9B79C)</string>
+				<string>Blanco humo (E5E5EA)</string>
+				<string>Negro suave (1C1C1E)</string>
+				<string>Degradé azul (azul cielo → azul marino)</string>
+				<string>Degradé atardecer (naranja → rosa)</string>
+				<string>Degradé océano (turquesa → azul marino)</string>
+				<string>Degradé menta (menta → verde azulado)</string>
+				<string>Degradé noche (pizarra → negro suave)</string>
+				<string>Degradé fuego (amarillo → rojo)</string>
+				<string>Degradé lavanda (lavanda → violeta)</string>
+				<string>Degradé rosa (rosa palo → fucsia)</string>
+			</array>
+			<key>validValues</key>
+			<array>
+				<string>5AC8FA</string>
+				<string>007AFF</string>
+				<string>9ED8F5</string>
+				<string>4A6FA5</string>
+				<string>1F3A5F</string>
+				<string>30B0C7</string>
+				<string>00C7BE</string>
+				<string>2A9D8F</string>
+				<string>34C759</string>
+				<string>2E7D32</string>
+				<string>9ACD32</string>
+				<string>FFCC00</string>
+				<string>FFB300</string>
+				<string>D4A017</string>
+				<string>FF9500</string>
+				<string>FF6B4A</string>
+				<string>C96A4B</string>
+				<string>FF3B30</string>
+				<string>C62828</string>
+				<string>7B1E3A</string>
+				<string>FF2D55</string>
+				<string>E8A0BF</string>
+				<string>D63384</string>
+				<string>AF52DE</string>
+				<string>9B8AC4</string>
+				<string>5E3A87</string>
+				<string>3A3A3C</string>
+				<string>4A5568</string>
+				<string>C9B79C</string>
+				<string>E5E5EA</string>
+				<string>1C1C1E</string>
+				<string>GRAD:5AC8FA-1F3A5F;v</string>
+				<string>GRAD:FF9500-FF2D55;v</string>
+				<string>GRAD:30B0C7-1F3A5F;v</string>
+				<string>GRAD:00C7BE-2A9D8F;v</string>
+				<string>GRAD:4A5568-1C1C1E;v</string>
+				<string>GRAD:FFCC00-FF3B30;v</string>
+				<string>GRAD:9B8AC4-5E3A87;v</string>
+				<string>GRAD:E8A0BF-D63384;v</string>
+			</array>
 			<key>PostNotification</key>
 			<string>com.sebas.accentcolor.prefnoti</string>
 		</dict>
@@ -39,17 +167,17 @@
 			<key>cell</key>
 			<string>PSEditTextCell</string>
 			<key>label</key>
-			<string>Color HEX</string>
+			<string>Color HEX propio</string>
 			<key>key</key>
 			<string>HexColor</string>
 			<key>defaults</key>
 			<string>com.sebas.accentcolor</string>
 			<key>default</key>
-			<string>007AFF</string>
+			<string>5AC8FA</string>
 			<key>bestGuess</key>
-			<string>007AFF</string>
+			<string>5AC8FA</string>
 			<key>placeholder</key>
-			<string>007AFF</string>
+			<string>5AC8FA</string>
 			<key>noAutoCorrect</key>
 			<true/>
 			<key>PostNotification</key>
@@ -61,7 +189,7 @@
 			<key>label</key>
 			<string>Intensidad</string>
 			<key>footerText</key>
-			<string>0.2 = muy transparente; 1.0 = color solido. Si los iconos no se leen bien, prueba un color mas claro u oscuro, o baja la intensidad.</string>
+			<string>0.2 = muy transparente; 1.0 = color sólido. Si el texto no se lee bien, baja la intensidad o prueba un tono más oscuro de la paleta.</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -85,7 +213,31 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>label</key>
+			<string>Legibilidad</string>
+			<key>footerText</key>
+			<string>Oscurece un poco el tinte en el HUD de volumen, Notification Center, el Dock y las carpetas para que el texto blanco se lea mejor. Control Center mantiene el color exacto. Desactívalo si prefieres el color tal cual.</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>label</key>
+			<string>Mejorar legibilidad</string>
+			<key>key</key>
+			<string>Legibility</string>
+			<key>defaults</key>
+			<string>com.sebas.accentcolor</string>
+			<key>default</key>
+			<true/>
+			<key>PostNotification</key>
+			<string>com.sebas.accentcolor.prefnoti</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
 			<string>Aplicar en</string>
+			<key>footerText</key>
+			<string>Funciona con Reducir transparencia activado: en ese modo se tiñe el fondo opaco que usa iOS en lugar del desenfoque.</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -131,9 +283,37 @@
 		</dict>
 		<dict>
 			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>label</key>
+			<string>Dock (barra de tareas)</string>
+			<key>key</key>
+			<string>ApplyDock</string>
+			<key>defaults</key>
+			<string>com.sebas.accentcolor</string>
+			<key>default</key>
+			<true/>
+			<key>PostNotification</key>
+			<string>com.sebas.accentcolor.prefnoti</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>label</key>
+			<string>Carpetas</string>
+			<key>key</key>
+			<string>ApplyFolders</string>
+			<key>defaults</key>
+			<string>com.sebas.accentcolor</string>
+			<key>default</key>
+			<true/>
+			<key>PostNotification</key>
+			<string>com.sebas.accentcolor.prefnoti</string>
+		</dict>
+		<dict>
+			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>footerText</key>
-			<string>Los cambios se aplican al abrir Control Center, Notification Center o el HUD de volumen. Si algo no cambia, cierra y vuelve a abrir esa pantalla.</string>
+			<string>Los cambios se aplican al volver a abrir cada pantalla. Si algo no cambia, cierra y vuelve a abrir esa pantalla o haz un respring.</string>
 		</dict>
 	</array>
 </dict>
