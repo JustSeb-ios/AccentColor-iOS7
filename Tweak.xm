@@ -238,7 +238,7 @@ static UIColor *ACCColorFromPref(NSString *pref) {
     return ACCColorFromHex(pref);
 }
 
-static void ACCColorForSurface(ACCSurface surface, UIColor **outColor, BOOL *outGradient, NSString **outSpec) {
+static void ACCColorForSurface(ACCSurface surface, UIColor *__strong *outColor, BOOL *outGradient, NSString *__strong *outSpec) {
     UIColor *color = gAccentColor;
     BOOL grad = gUseGradient;
     NSString *spec = gGradientSpec;
