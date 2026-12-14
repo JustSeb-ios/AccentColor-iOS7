@@ -301,10 +301,17 @@ static BOOL ACCBoolFromPrefs(NSDictionary *prefs, NSString *key, BOOL fallback) 
     return value ? [value boolValue] : fallback;
 }
 
-static void ACCApplyReduceTransparencyPref(NSDictionary *prefs) {
+static BOOL gReduceTransparencyPrefLoaded = NO;
+static BOOL gReduceTransparencyPrefValue = NO;
+
+static void ACCApplyReduceTransparencyPref(NSDictionary *prefs, BOOL force) {
     id value = [prefs objectForKey:@"SystemReduceTransparency"];
     if (!value) return; /* never override the user's system setting unless asked */
-    CFPreferencesSetAppValue(CFSTR("EnhancedBackgroundContrastEnabled"), (NSNumber *)value, ACC_ACCESSIBILITY_DOMAIN);
+    BOOL enabled = [value boolValue];
+    if (!force && gReduceTransparencyPrefLoaded && gReduceTransparencyPrefValue == enabled) return;
+    gReduceTransparencyPrefLoaded = YES;
+    gReduceTransparencyPrefValue = enabled;
+    CFPreferencesSetAppValue(CFSTR("EnhancedBackgroundContrastEnabled"), enabled ? kCFBooleanTrue : kCFBooleanFalse, ACC_ACCESSIBILITY_DOMAIN);
     CFPreferencesAppSynchronize(ACC_ACCESSIBILITY_DOMAIN);
     CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(),
                                         CFSTR("com.apple.accessibility.EnhanceBackgroundContrastChanged"),
@@ -363,7 +370,7 @@ static void ACCLoadPrefs(void) {
     gEffectiveCCColor = ACCTintForSurface(ACCSurfaceControlCenter) ?: gAccentColor;
     gEffectiveNCColor = ACCTintForSurface(ACCSurfaceNotificationCenter) ?: gAccentColor;
 
-    ACCApplyReduceTransparencyPref(prefs);
+    ACCApplyReduceTransparencyPref(prefs, NO);
 
     gLastPrefsLoad = CFAbsoluteTimeGetCurrent();
 }
@@ -1017,30 +1024,30 @@ static void ACCApplyReadableLabels(UIView *root, UIColor *background) {
 %hook SBIconView
 
 - (void)_updateLabel {
-    %orig;
     ACCRefreshPrefsIfNeeded();
-    /* Only force contrast for dock icons when our dock tint is active. */
-    if (self.location != 1 || !ACCSurfaceEnabled(ACCSurfaceDock)) return;
 
-    UIColor *bg = gEffectiveDockColor ?: ACCTintForSurface(ACCSurfaceDock);
-    if (!bg) return;
-    UIColor *text = ACCReadableTextColor(bg);
-
-    Class legClass = NSClassFromString(@"_UILegibilitySettings");
-    if (legClass && [legClass respondsToSelector:@selector(sharedInstanceForStyle:)]) {
-        long long style = ACCColorIsLight(bg) ? 2 : 1; /* 1=light content, 2=dark content */
-        id settings = [legClass sharedInstanceForStyle:style];
-        if (settings) {
-            self.legibilitySettings = settings;
-            %orig;
-            return;
+    BOOL dock = (self.location == 1) && ACCSurfaceEnabled(ACCSurfaceDock);
+    BOOL folder = (self.location == 3) && ACCSurfaceEnabled(ACCSurfaceFolder);
+    if (dock || folder) {
+        UIColor *bg = dock ? (gEffectiveDockColor ?: ACCTintForSurface(ACCSurfaceDock))
+                           : (ACCTintForSurface(ACCSurfaceFolder) ?: gAccentColor);
+        if (bg) {
+            Class legClass = NSClassFromString(@"_UILegibilitySettings");
+            if (legClass && [legClass respondsToSelector:@selector(sharedInstanceForStyle:)]) {
+                long long style = ACCColorIsLight(bg) ? 2 : 1; /* 1=light content, 2=dark content */
+                id settings = [legClass sharedInstanceForStyle:style];
+                if (settings) {
+                    self.legibilitySettings = settings;
+                }
+            } else {
+                id settings = self.legibilitySettings;
+                if (settings && [settings respondsToSelector:@selector(setPrimaryColor:)]) {
+                    [settings setPrimaryColor:ACCReadableTextColor(bg)];
+                }
+            }
         }
     }
-    /* Fallback: if the settings object supports primaryColor, set it. */
-    id settings = self.legibilitySettings;
-    if (settings && [settings respondsToSelector:@selector(setPrimaryColor:)]) {
-        [settings setPrimaryColor:text];
-    }
+    %orig;
 }
 
 %end
