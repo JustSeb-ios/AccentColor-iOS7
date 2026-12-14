@@ -892,6 +892,9 @@ static void ACCApplyFolderIcon(SBFolderIconImageView *iconView) {
         return;
     }
     UIView *target = background ?: iconView;
+    /* Remove stray overlay from the non-target view. */
+    if (target == background) ACCRemoveOverlayFrom(iconView);
+    else if (background) ACCRemoveOverlayFrom(background);
     ACCFillView(target, ACCSurfaceFolder, -1.0f, YES);
 }
 

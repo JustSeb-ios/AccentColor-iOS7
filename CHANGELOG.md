@@ -1,5 +1,11 @@
 # Novedades / Changelog
 
+## 1.1.3
+
+**ES:** Botón **Respring** simple y funcional. Colores distintos para CC, NC y Dock (o el mismo para todo). Corregido: icono de carpeta fuera del folder ya se tiñe; texto del Dock/HUD/CC/NC se ajusta a blanco o negro según el fondo. Opción para activar Reducir transparencia (mejor rendimiento/menos lag). Menús y textos más cortos, bilingües, y degradados marcados.
+
+**EN:** Simple working **Respring** button. Different colors for CC, NC and Dock (or same for all). Fixed: folder icon tint outside folders; Dock/HUD/CC/NC text switches to white or black based on background. Option to enable Reduce Transparency (better performance/less UI lag). Shorter bilingual menus; gradients clearly marked.
+
 ## 1.1.2
 
 **ES:** Botón **Respring** arriba a la izquierda (ahora funciona: se inyecta en Ajustes). Menús y textos más cortos y bilingües. Corregidos los degradados: el prefijo `GRAD:` no se eliminaba y dejaba el tinte transparente; al volver a un color sólido solo volvían CC, volumen y NC, pero no el Dock ni las carpetas. Ahora se refrescan todas las superficies. La legibilidad oscurece también los degradados y el HUD usa un oscurecido más fuerte. iOS 7 de 32 bits (probado en iPad 3); iOS 8 probable, iOS 9 sin verificar.
