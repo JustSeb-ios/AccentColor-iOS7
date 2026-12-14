@@ -42,17 +42,6 @@
 @interface SBFolderIconImageView : UIView
 @end
 
-@interface SBIconView : UIView
-@property (nonatomic, retain) id legibilitySettings;
-@property (nonatomic, assign) int location; /* 1 = dock */
-- (void)_updateLabel;
-- (id)_legibilitySettingsWithPrimaryColor:(id)primaryColor;
-@end
-
-@interface _UILegibilitySettings : NSObject
-+ (id)sharedInstanceForStyle:(long long)style;
-@property (nonatomic, retain) UIColor *primaryColor;
-@end
 
 /* Declared locally: the pane controller lives in the Settings process. */
 @interface PSListController : UIViewController
@@ -228,33 +217,25 @@ static BOOL ACCIsGradientSpec(NSString *spec) {
         ([spec hasPrefix:@"GRAD:"] || [spec hasPrefix:@"GRADIENT:"]);
 }
 
-typedef struct {
-    UIColor *color;
-    BOOL gradient;
-    NSString *spec;
-} ACCParsedColor;
+/* Parse a pref value. No ObjC objects in structs (unsafe under ARC). */
+static NSString *ACCGradientSpecFromPref(NSString *pref) {
+    if (!ACCIsGradientSpec(pref)) return nil;
+    UIColor *ga = nil, *gb = nil;
+    BOOL gv = YES;
+    ACCParseGradientSpec(pref, &ga, &gb, &gv);
+    if (ga && gb) return [pref copy];
+    return nil;
+}
 
-static ACCParsedColor ACCParseColorPref(NSString *pref) {
-    ACCParsedColor r = { nil, NO, nil };
-    if (![pref isKindOfClass:[NSString class]] || pref.length == 0) return r;
-
+static UIColor *ACCColorFromPref(NSString *pref) {
+    if (![pref isKindOfClass:[NSString class]] || pref.length == 0) return nil;
     if (ACCIsGradientSpec(pref)) {
         UIColor *ga = nil, *gb = nil;
         BOOL gv = YES;
         ACCParseGradientSpec(pref, &ga, &gb, &gv);
-        if (ga && gb) {
-            r.color = ga;
-            r.gradient = YES;
-            r.spec = [pref copy];
-            return r;
-        }
+        return ga; /* gradient base; nil when invalid */
     }
-
-    UIColor *color = ACCColorFromHex(pref);
-    if (color) {
-        r.color = color;
-    }
-    return r;
+    return ACCColorFromHex(pref);
 }
 
 static void ACCColorForSurface(ACCSurface surface, UIColor **outColor, BOOL *outGradient, NSString **outSpec) {
@@ -309,11 +290,13 @@ static BOOL ACCBoolFromPrefs(NSDictionary *prefs, NSString *key, BOOL fallback) 
 static BOOL gReduceTransparencyPrefLoaded = NO;
 static BOOL gReduceTransparencyPrefValue = NO;
 
-static void ACCApplyReduceTransparencyPref(NSDictionary *prefs, BOOL force) {
+/* Only apply on explicit user pref changes (never on SpringBoard startup).
+ * Applying during boot caused a safe-mode loop. */
+static void ACCApplyReduceTransparencyPref(NSDictionary *prefs) {
     id value = [prefs objectForKey:@"SystemReduceTransparency"];
     if (!value) return; /* never override the user's system setting unless asked */
     BOOL enabled = [value boolValue];
-    if (!force && gReduceTransparencyPrefLoaded && gReduceTransparencyPrefValue == enabled) return;
+    if (gReduceTransparencyPrefLoaded && gReduceTransparencyPrefValue == enabled) return;
     gReduceTransparencyPrefLoaded = YES;
     gReduceTransparencyPrefValue = enabled;
     CFPreferencesSetAppValue(CFSTR("EnhancedBackgroundContrastEnabled"), enabled ? kCFBooleanTrue : kCFBooleanFalse, ACC_ACCESSIBILITY_DOMAIN);
@@ -324,6 +307,7 @@ static void ACCApplyReduceTransparencyPref(NSDictionary *prefs, BOOL force) {
 }
 
 static void ACCLoadPrefs(void) {
+    @try {
     NSDictionary *prefs = [NSDictionary dictionaryWithContentsOfFile:ACC_PREFS_PATH];
     if (![prefs isKindOfClass:[NSDictionary class]]) prefs = nil;
 
@@ -351,10 +335,9 @@ static void ACCLoadPrefs(void) {
         hexPref = ACC_DEFAULT_HEX;
     }
 
-    ACCParsedColor global = ACCParseColorPref(hexPref);
-    gAccentColor = global.color;
-    gUseGradient = global.gradient;
-    gGradientSpec = global.spec;
+    gGradientSpec = ACCGradientSpecFromPref(hexPref);
+    gUseGradient = (gGradientSpec != nil);
+    gAccentColor = ACCColorFromPref(hexPref);
     if (!gAccentColor) {
         gAccentColor = ACCColorFromHex(ACC_DEFAULT_HEX);
         gUseGradient = NO;
@@ -369,12 +352,15 @@ static void ACCLoadPrefs(void) {
     if (![ncPref isKindOfClass:[NSString class]] || ncPref.length == 0) ncPref = hexPref;
     if (![dockPref isKindOfClass:[NSString class]] || dockPref.length == 0) dockPref = hexPref;
 
-    ACCParsedColor cc = ACCParseColorPref(ccPref);
-    gCCColor = cc.color; gCCUseGradient = cc.gradient; gCCGradientSpec = cc.spec;
-    ACCParsedColor nc = ACCParseColorPref(ncPref);
-    gNCColor = nc.color; gNCUseGradient = nc.gradient; gNCGradientSpec = nc.spec;
-    ACCParsedColor dock = ACCParseColorPref(dockPref);
-    gDockColor = dock.color; gDockUseGradient = dock.gradient; gDockGradientSpec = dock.spec;
+    gCCGradientSpec = ACCGradientSpecFromPref(ccPref);
+    gCCUseGradient = (gCCGradientSpec != nil);
+    gCCColor = ACCColorFromPref(ccPref);
+    gNCGradientSpec = ACCGradientSpecFromPref(ncPref);
+    gNCUseGradient = (gNCGradientSpec != nil);
+    gNCColor = ACCColorFromPref(ncPref);
+    gDockGradientSpec = ACCGradientSpecFromPref(dockPref);
+    gDockUseGradient = (gDockGradientSpec != nil);
+    gDockColor = ACCColorFromPref(dockPref);
 
     if (!gCCColor) { gCCColor = gAccentColor; gCCUseGradient = gUseGradient; gCCGradientSpec = gGradientSpec; }
     if (!gNCColor) { gNCColor = gAccentColor; gNCUseGradient = gUseGradient; gNCGradientSpec = gGradientSpec; }
@@ -386,9 +372,14 @@ static void ACCLoadPrefs(void) {
     gEffectiveCCColor = ACCTintForSurface(ACCSurfaceControlCenter) ?: gAccentColor;
     gEffectiveNCColor = ACCTintForSurface(ACCSurfaceNotificationCenter) ?: gAccentColor;
 
-    ACCApplyReduceTransparencyPref(prefs, NO);
+    /* Do NOT apply Reduce Transparency here: it can trigger a boot loop. */
 
     gLastPrefsLoad = CFAbsoluteTimeGetCurrent();
+    } @catch (__unused id e) {
+        /* Never crash SpringBoard over prefs parsing. */
+        if (!gAccentColor) gAccentColor = ACCColorFromHex(ACC_DEFAULT_HEX);
+        gLastPrefsLoad = CFAbsoluteTimeGetCurrent();
+    }
 }
 
 static void ACCRefreshPrefsIfNeeded(void) {
@@ -407,21 +398,25 @@ static void ACCApplyReadableLabels(UIView *root, UIColor *background);
 /* Re-tints already visible surfaces (mainly the Dock and open folders) so a
  * change in Settings is reflected without a respring. */
 static void ACCRefreshVisibleSurfaces(void) {
+    @try {
     Class dockClass = NSClassFromString(@"SBDockView");
     Class folderClass = NSClassFromString(@"SBFolderView");
     Class folderIconClass = NSClassFromString(@"SBFolderIconImageView");
     Class hudClass = NSClassFromString(@"SBHUDView");
     Class controlCenterClass = NSClassFromString(@"SBControlCenterContentContainerView");
-    Class iconViewClass = NSClassFromString(@"SBIconView");
 
     NSMutableArray *stack = [NSMutableArray array];
-    for (UIWindow *window in [UIApplication sharedApplication].windows) {
+    UIApplication *app = [UIApplication sharedApplication];
+    if (!app) return;
+    for (UIWindow *window in [app windows]) {
         if (window) [stack addObject:window];
     }
 
-    while (stack.count > 0) {
+    NSUInteger visited = 0;
+    while (stack.count > 0 && visited < 1200) {
         UIView *view = [stack lastObject];
         [stack removeLastObject];
+        visited++;
 
         /* Force a layout pass first: the hooked layoutSubviews rebuilds the
          * background views, then we tint the final hierarchy. */
@@ -445,15 +440,11 @@ static void ACCRefreshVisibleSurfaces(void) {
             [view setNeedsLayout];
             [view layoutIfNeeded];
             ACCApplyControlCenter((SBControlCenterContentContainerView *)view);
-        } else if (iconViewClass && [view isKindOfClass:iconViewClass]) {
-            SBIconView *iconView = (SBIconView *)view;
-            if ([iconView respondsToSelector:@selector(_updateLabel)]) {
-                [iconView _updateLabel];
-            }
         }
 
         [stack addObjectsFromArray:view.subviews];
     }
+    } @catch (__unused id e) {}
 }
 
 static void ACCPrefsChanged(CFNotificationCenterRef center,
@@ -462,6 +453,9 @@ static void ACCPrefsChanged(CFNotificationCenterRef center,
                             const void *object,
                             CFDictionaryRef userInfo) {
     ACCLoadPrefs();
+    /* Apply the system Reduce Transparency toggle only on explicit changes. */
+    NSDictionary *prefs = [NSDictionary dictionaryWithContentsOfFile:ACC_PREFS_PATH];
+    if ([prefs isKindOfClass:[NSDictionary class]]) ACCApplyReduceTransparencyPref(prefs);
 
     static BOOL refreshScheduled = NO;
     if (refreshScheduled) return;
@@ -743,8 +737,7 @@ static void ACCApplyControlCenter(SBControlCenterContentContainerView *container
         ACCFillView(containerView, ACCSurfaceControlCenter, -1.0f, NO);
     }
 
-    UIColor *effective = ACCTintForSurface(ACCSurfaceControlCenter);
-    if (effective) ACCApplyReadableLabels(content ?: containerView, effective);
+    /* Label recolor intentionally disabled for CC (crash risk on some setups). */
 }
 
 static void ACCApplyNotificationCenter(SBNotificationCenterViewController *viewController) {
@@ -777,8 +770,7 @@ static void ACCApplyNotificationCenter(SBNotificationCenterViewController *viewC
         ACCFillView(root, ACCSurfaceNotificationCenter, -1.0f, NO);
     }
 
-    UIColor *effective = ACCTintForSurface(ACCSurfaceNotificationCenter);
-    if (effective) ACCApplyReadableLabels(content ?: root, effective);
+    /* Label recolor intentionally disabled for NC (crash risk on some setups). */
 }
 
 static void ACCApplyVolumeHUD(SBHUDView *hudView) {
@@ -839,11 +831,17 @@ static void ACCApplyDock(SBDockView *dockView) {
     if (target) {
         ACCRemoveOverlaysExcept(target, dockView, background, backgroundImage, accessibility);
         ACCFillView(target, ACCSurfaceDock, -1.0f, YES);
-        return;
+    } else {
+        ACCRemoveOverlaysExcept(dockView, background, backgroundImage, accessibility, nil);
+        ACCFillView(dockView, ACCSurfaceDock, -1.0f, NO);
     }
 
-    ACCRemoveOverlaysExcept(dockView, background, backgroundImage, accessibility, nil);
-    ACCFillView(dockView, ACCSurfaceDock, -1.0f, NO);
+
+    /* Safe dock label contrast (bounded + try/catch). */
+    @try {
+        UIColor *effective = ACCTintForSurface(ACCSurfaceDock);
+        if (effective) ACCApplyReadableLabels(dockView, effective);
+    } @catch (__unused id e) {}
 }
 
 static void ACCApplyFolder(SBFolderView *folderView) {
@@ -900,17 +898,28 @@ static void ACCApplyFolderIcon(SBFolderIconImageView *iconView) {
 
 static void ACCApplyReadableLabels(UIView *root, UIColor *background) {
     if (!root || !background) return;
-    UIColor *text = ACCReadableTextColor(background);
-    NSMutableArray *stack = [NSMutableArray arrayWithObject:root];
-    while (stack.count > 0) {
-        UIView *v = [stack lastObject];
-        [stack removeLastObject];
-        if ([v isKindOfClass:[UILabel class]]) {
-            [(UILabel *)v setTextColor:text];
-            [(UILabel *)v setShadowColor:[text isEqual:[UIColor whiteColor]] ?
-                [UIColor colorWithWhite:0.0f alpha:0.35f] : [UIColor colorWithWhite:1.0f alpha:0.25f]];
+    @try {
+        UIColor *text = ACCReadableTextColor(background);
+        NSMutableArray *stack = [NSMutableArray arrayWithObject:root];
+        NSUInteger visited = 0;
+        while (stack.count > 0 && visited < 400) {
+            UIView *v = [stack lastObject];
+            [stack removeLastObject];
+            visited++;
+            if ([v isKindOfClass:[UILabel class]]) {
+                UILabel *label = (UILabel *)v;
+                if ([label respondsToSelector:@selector(setTextColor:)]) [label setTextColor:text];
+                if ([label respondsToSelector:@selector(setShadowColor:)]) {
+                    label.shadowColor = [text isEqual:[UIColor whiteColor]] ?
+                        [UIColor colorWithWhite:0.0f alpha:0.35f] : [UIColor colorWithWhite:1.0f alpha:0.25f];
+                }
+            }
+            NSArray *subs = nil;
+            @try { subs = v.subviews; } @catch (__unused id e) { subs = nil; }
+            if (subs.count) [stack addObjectsFromArray:subs];
         }
-        [stack addObjectsFromArray:v.subviews];
+    } @catch (__unused id e) {
+        /* Never crash SpringBoard over label recoloring. */
     }
 }
 
@@ -920,22 +929,22 @@ static void ACCApplyReadableLabels(UIView *root, UIColor *background) {
 
 - (void)layoutSubviews {
     %orig;
-    ACCApplyControlCenter(self);
+    @try { ACCApplyControlCenter(self); } @catch (__unused id e) {}
 }
 
 - (void)controlCenterDidFinishTransition {
     %orig;
-    ACCApplyControlCenter(self);
+    @try { ACCApplyControlCenter(self); } @catch (__unused id e) {}
 }
 
 - (void)_updateBackground {
     %orig;
-    ACCApplyControlCenter(self);
+    @try { ACCApplyControlCenter(self); } @catch (__unused id e) {}
 }
 
 - (void)_accessibilityBackgroundContrastDidChange:(id)notification {
     %orig;
-    ACCApplyControlCenter(self);
+    @try { ACCApplyControlCenter(self); } @catch (__unused id e) {}
 }
 
 %end
@@ -944,32 +953,32 @@ static void ACCApplyReadableLabels(UIView *root, UIColor *background) {
 
 - (void)_validateBackgroundViewIfNecessary {
     %orig;
-    ACCApplyNotificationCenter(self);
+    @try { ACCApplyNotificationCenter(self); } @catch (__unused id e) {}
 }
 
 - (void)viewWillLayoutSubviews {
     %orig;
-    ACCApplyNotificationCenter(self);
+    @try { ACCApplyNotificationCenter(self); } @catch (__unused id e) {}
 }
 
 - (void)viewWillAppear:(BOOL)animated {
     %orig;
-    ACCApplyNotificationCenter(self);
+    @try { ACCApplyNotificationCenter(self); } @catch (__unused id e) {}
 }
 
 - (void)hostDidPresent {
     %orig;
-    ACCApplyNotificationCenter(self);
+    @try { ACCApplyNotificationCenter(self); } @catch (__unused id e) {}
 }
 
 - (void)hostDidDismiss {
     %orig;
-    ACCApplyNotificationCenter(self);
+    @try { ACCApplyNotificationCenter(self); } @catch (__unused id e) {}
 }
 
 - (void)_backgroundContrastDidChange:(id)notification {
     %orig;
-    ACCApplyNotificationCenter(self);
+    @try { ACCApplyNotificationCenter(self); } @catch (__unused id e) {}
 }
 
 %end
@@ -978,7 +987,7 @@ static void ACCApplyReadableLabels(UIView *root, UIColor *background) {
 
 - (void)layoutSubviews {
     %orig;
-    ACCApplyVolumeHUD(self);
+    @try { ACCApplyVolumeHUD(self); } @catch (__unused id e) {}
 }
 
 %end
@@ -987,17 +996,17 @@ static void ACCApplyReadableLabels(UIView *root, UIColor *background) {
 
 - (void)layoutSubviews {
     %orig;
-    ACCApplyDock(self);
+    @try { ACCApplyDock(self); } @catch (__unused id e) {}
 }
 
 - (void)_backgroundContrastDidChange:(id)notification {
     %orig;
-    ACCApplyDock(self);
+    @try { ACCApplyDock(self); } @catch (__unused id e) {}
 }
 
 - (void)wallpaperDidChangeForVariant:(long long)variant {
     %orig;
-    ACCApplyDock(self);
+    @try { ACCApplyDock(self); } @catch (__unused id e) {}
 }
 
 %end
@@ -1006,22 +1015,22 @@ static void ACCApplyReadableLabels(UIView *root, UIColor *background) {
 
 - (void)layoutSubviews {
     %orig;
-    ACCApplyFolder(self);
+    @try { ACCApplyFolder(self); } @catch (__unused id e) {}
 }
 
 - (void)prepareToOpen {
     %orig;
-    ACCApplyFolder(self);
+    @try { ACCApplyFolder(self); } @catch (__unused id e) {}
 }
 
 - (void)didAnimate {
     %orig;
-    ACCApplyFolder(self);
+    @try { ACCApplyFolder(self); } @catch (__unused id e) {}
 }
 
 - (void)_backgroundContrastDidChange:(id)notification {
     %orig;
-    ACCApplyFolder(self);
+    @try { ACCApplyFolder(self); } @catch (__unused id e) {}
 }
 
 %end
@@ -1030,43 +1039,7 @@ static void ACCApplyReadableLabels(UIView *root, UIColor *background) {
 
 - (void)layoutSubviews {
     %orig;
-    ACCApplyFolderIcon(self);
-}
-
-- (void)updateImageAnimated:(BOOL)animated {
-    %orig;
-    ACCApplyFolderIcon(self);
-}
-
-%end
-
-%hook SBIconView
-
-- (void)_updateLabel {
-    ACCRefreshPrefsIfNeeded();
-
-    BOOL dock = (self.location == 1) && ACCSurfaceEnabled(ACCSurfaceDock);
-    BOOL folder = (self.location == 3) && ACCSurfaceEnabled(ACCSurfaceFolder);
-    if (dock || folder) {
-        UIColor *bg = dock ? (gEffectiveDockColor ?: ACCTintForSurface(ACCSurfaceDock))
-                           : (ACCTintForSurface(ACCSurfaceFolder) ?: gAccentColor);
-        if (bg) {
-            Class legClass = NSClassFromString(@"_UILegibilitySettings");
-            if (legClass && [legClass respondsToSelector:@selector(sharedInstanceForStyle:)]) {
-                long long style = ACCColorIsLight(bg) ? 2 : 1; /* 1=light content, 2=dark content */
-                id settings = [legClass sharedInstanceForStyle:style];
-                if (settings) {
-                    self.legibilitySettings = settings;
-                }
-            } else {
-                id settings = self.legibilitySettings;
-                if (settings && [settings respondsToSelector:@selector(setPrimaryColor:)]) {
-                    [settings setPrimaryColor:ACCReadableTextColor(bg)];
-                }
-            }
-        }
-    }
-    %orig;
+    @try { ACCApplyFolderIcon(self); } @catch (__unused id e) {}
 }
 
 %end
