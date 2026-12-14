@@ -617,8 +617,19 @@ static void ACCApplyDock(SBDockView *dockView) {
         return;
     }
 
-    UIView *candidates[3] = {background, backgroundImage, accessibility};
-    UIView *target = ACCTopmostShownView(dockView, candidates, 3);
+    UIView *target = nil;
+    NSUInteger bestIndex = 0;
+    UIView *cands[3] = {background, backgroundImage, accessibility};
+    for (int i = 0; i < 3; i++) {
+        UIView *c = cands[i];
+        if (!ACCViewIsShown(c)) continue;
+        NSUInteger idx = [dockView.subviews indexOfObjectIdenticalTo:c];
+        if (idx == NSNotFound) continue;
+        if (!target || idx >= bestIndex) {
+            target = c;
+            bestIndex = idx;
+        }
+    }
 
     if (target) {
         ACCRemoveOverlaysExcept(target, dockView, background, backgroundImage, accessibility);
