@@ -1,6 +1,11 @@
 # Novedades / Changelog
 
-## 1.1.3
+## 1.1.4
+
+**ES:** Corrección crítica de safe mode: se quitaron hooks de iconos/etiquetas riesgosos, se protegieron los hooks y ya no se toca "Reducir transparencia" al iniciar SpringBoard (solo al cambiar el ajuste). Mantiene colores por superficie, degradados y tinte de carpetas.
+
+**EN:** Critical safe-mode fix: removed risky icon/label hooks, guarded hooks, and no longer writes Reduce Transparency during SpringBoard startup (only on setting change). Keeps per-surface colors, gradients and folder tint.
+
 
 **ES:** Botón **Respring** simple y funcional. Colores distintos para CC, NC y Dock (o el mismo para todo). Corregido: icono de carpeta fuera del folder ya se tiñe; texto del Dock/HUD/CC/NC se ajusta a blanco o negro según el fondo. Opción para activar Reducir transparencia (mejor rendimiento/menos lag). Menús y textos más cortos, bilingües, y degradados marcados.
 
