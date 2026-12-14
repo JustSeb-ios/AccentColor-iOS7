@@ -277,6 +277,8 @@ static id ACCGetIvar(id object, const char *name) {
     return value;
 }
 
+/* A view can exist but be hidden (for example a blur replaced by an opaque
+ * background when Reduce Transparency is on). */
 static BOOL ACCViewIsShown(UIView *view) {
     return view != nil && view.superview != nil && !view.hidden && view.alpha > 0.02f;
 }
@@ -289,23 +291,6 @@ static UIView *ACCFindSubviewOfClass(UIView *view, Class cls, NSUInteger depth) 
         if (found) return found;
     }
     return nil;
-}
-
-/* Picks the visible background that sits highest in the subview stack. */
-static UIView *ACCTopmostShownView(UIView *parent, UIView **candidates, NSUInteger count) {
-    UIView *best = nil;
-    NSUInteger bestIndex = 0;
-    for (NSUInteger i = 0; i < count; i++) {
-        UIView *candidate = candidates[i];
-        if (!ACCViewIsShown(candidate)) continue;
-        NSUInteger index = [parent.subviews indexOfObjectIdenticalTo:candidate];
-        if (index == NSNotFound) continue;
-        if (!best || index > bestIndex) {
-            best = candidate;
-            bestIndex = index;
-        }
-    }
-    return best;
 }
 
 /*
@@ -323,9 +308,6 @@ static CGFloat ACCEffectiveRadius(UIView *view, CGFloat fallback, NSUInteger dep
     }
     return fallback;
 }
-
-/* A view can exist but be hidden (for example a blur replaced by an opaque
- * background when Reduce Transparency is on). */
 
 #pragma mark - Overlay
 
