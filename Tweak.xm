@@ -171,6 +171,13 @@ static UIColor *ACCTintForSurface(ACCSurface surface) {
     return ACCDarkenedColor(color, ACCLegibilityAmount(surface, ACCColorLuminance(color)));
 }
 
+/* A translucent HUD stays too bright under white text even after darkening,
+ * so legibility makes the HUD tint fully opaque. */
+static CGFloat ACCAlphaForSurface(ACCSurface surface) {
+    if (gLegibility && surface == ACCSurfaceVolumeHUD) return 1.0f;
+    return gOpacity;
+}
+
 #pragma mark - Preferences
 
 static BOOL ACCBoolFromPrefs(NSDictionary *prefs, NSString *key, BOOL fallback) {
@@ -453,7 +460,7 @@ static void ACCApplyBlurSurface(UIView *backdrop, UIView *content, UIView *cover
     UIView *overlay = ACCOverlayIn(container);
     if (!overlay) overlay = ACCMakeSolidOverlay();
 
-    overlay.alpha = gOpacity;
+    overlay.alpha = ACCAlphaForSurface(surface);
 
     if (overlayInParent) {
         overlay.frame = backdrop.frame;
@@ -514,7 +521,7 @@ static void ACCFillView(UIView *view, ACCSurface surface, CGFloat radiusOverride
     if (radius < 0.0f) radius = 0.0f;
 
     overlay.frame = view.bounds;
-    overlay.alpha = gOpacity;
+    overlay.alpha = ACCAlphaForSurface(surface);
     ACCApplyTintToOverlay(overlay, overlay.bounds, radius, surface);
 }
 
