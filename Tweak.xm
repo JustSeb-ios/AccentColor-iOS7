@@ -4,13 +4,12 @@
 #import <QuartzCore/QuartzCore.h>
 #import <objc/runtime.h>
 #import <dispatch/dispatch.h>
-#import <signal.h>
-#import <unistd.h>
+#import <spawn.h>
+#import <sys/wait.h>
 #import <substrate.h>
 
 #define ACC_PREFS_PATH @"/var/mobile/Library/Preferences/com.sebas.accentcolor.plist"
 #define ACC_NOTIFY_NAME "com.sebas.accentcolor.prefnoti"
-#define ACC_RESPRING_NOTIFY "com.sebas.accentcolor.respring"
 #define ACC_OVERLAY_TAG 0xACCE55
 #define ACC_DEFAULT_HEX @"5AC8FA"
 
@@ -36,6 +35,10 @@
 @end
 
 @interface SBFolderView : UIView
+@end
+
+/* Declared locally: the pane controller lives in the Settings process. */
+@interface PSListController : UIViewController
 @end
 
 typedef NS_ENUM(NSInteger, ACCSurface) {
@@ -239,16 +242,6 @@ static void ACCApplyVolumeHUD(SBHUDView *hudView);
 static void ACCApplyDock(SBDockView *dockView);
 static void ACCApplyFolder(SBFolderView *folderView);
 
-/* Settings button posts this; SpringBoard restarts itself, no preference
- * bundle is needed. */
-static void ACCRespring(CFNotificationCenterRef center,
-                        void *observer,
-                        CFStringRef name,
-                        const void *object,
-                        CFDictionaryRef userInfo) {
-    kill(getpid(), SIGKILL);
-}
-
 /* Re-tints already visible surfaces (mainly the Dock and open folders) so a
  * change in Settings is reflected without a respring. */
 static void ACCRefreshVisibleSurfaces(void) {
@@ -266,13 +259,23 @@ static void ACCRefreshVisibleSurfaces(void) {
         UIView *view = [stack lastObject];
         [stack removeLastObject];
 
+        /* Force a layout pass first: the hooked layoutSubviews rebuilds the
+         * background views, then we tint the final hierarchy. */
         if (dockClass && [view isKindOfClass:dockClass]) {
+            [view setNeedsLayout];
+            [view layoutIfNeeded];
             ACCApplyDock((SBDockView *)view);
         } else if (folderClass && [view isKindOfClass:folderClass]) {
+            [view setNeedsLayout];
+            [view layoutIfNeeded];
             ACCApplyFolder((SBFolderView *)view);
         } else if (hudClass && [view isKindOfClass:hudClass]) {
+            [view setNeedsLayout];
+            [view layoutIfNeeded];
             ACCApplyVolumeHUD((SBHUDView *)view);
         } else if (controlCenterClass && [view isKindOfClass:controlCenterClass]) {
+            [view setNeedsLayout];
+            [view layoutIfNeeded];
             ACCApplyControlCenter((SBControlCenterContentContainerView *)view);
         }
 
@@ -631,11 +634,14 @@ static void ACCApplyDock(SBDockView *dockView) {
     }
 
     /* Fixed priority: switching targets mid-transition used to leave the
-     * overlay on a hidden view, so the Dock never came back. */
+     * overlay on a hidden view, so the Dock never came back. Even if every
+     * candidate is hidden we still tint a background view at the front; the
+     * old fallback put it at index 0 of the Dock, behind the opaque blur. */
     UIView *target = nil;
     if (ACCViewIsShown(background)) target = background;
     else if (ACCViewIsShown(backgroundImage)) target = backgroundImage;
     else if (ACCViewIsShown(accessibility)) target = accessibility;
+    else target = background ?: (backgroundImage ?: accessibility);
 
     if (target) {
         ACCRemoveOverlaysExcept(target, dockView, background, backgroundImage, accessibility);
@@ -791,6 +797,22 @@ static void ACCApplyFolder(SBFolderView *folderView) {
 
 %end
 
+/* The flat plist has no preference bundle, so the Respring button needs a
+ * method on the Settings pane controller itself. A unique selector avoids
+ * colliding with other tweaks that also add -respring. */
+%hook PSListController
+
+%new
+- (void)accentColorRespring {
+    pid_t pid = 0;
+    char *const args[] = {(char *)"/usr/bin/killall", (char *)"-9", (char *)"backboardd", NULL};
+    if (posix_spawn(&pid, "/usr/bin/killall", NULL, NULL, args, NULL) == 0) {
+        waitpid(pid, NULL, 0);
+    }
+}
+
+%end
+
 %ctor {
     ACCLoadPrefs();
 
@@ -799,12 +821,6 @@ static void ACCApplyFolder(SBFolderView *folderView) {
                                     NULL,
                                     ACCPrefsChanged,
                                     CFSTR(ACC_NOTIFY_NAME),
-                                    NULL,
-                                    CFNotificationSuspensionBehaviorCoalesce);
-    CFNotificationCenterAddObserver(center,
-                                    NULL,
-                                    ACCRespring,
-                                    CFSTR(ACC_RESPRING_NOTIFY),
                                     NULL,
                                     CFNotificationSuspensionBehaviorCoalesce);
 

@@ -2,9 +2,9 @@
 
 ## 1.1.2
 
-**ES:** Botón **Respring / Respring** arriba a la izquierda. Menús y textos más cortos y bilingües. Corregido el degradado: antes el prefijo `GRAD:` no se eliminaba, el tinte quedaba transparente y el Dock/carpetas no se restauraban. La legibilidad también oscurece los degradados y el HUD usa un oscurecido más fuerte. Compatibilidad con iOS 7/8/9 de 32 bits.
+**ES:** Botón **Respring** arriba a la izquierda (ahora funciona: se inyecta en Ajustes). Menús y textos más cortos y bilingües. Corregidos los degradados: el prefijo `GRAD:` no se eliminaba y dejaba el tinte transparente; al volver a un color sólido solo volvían CC, volumen y NC, pero no el Dock ni las carpetas. Ahora se refrescan todas las superficies. La legibilidad oscurece también los degradados y el HUD usa un oscurecido más fuerte. iOS 7 de 32 bits (probado en iPad 3); iOS 8 probable, iOS 9 sin verificar.
 
-**EN:** **Respring** button at the top-left. Shorter, bilingual menus and docs. Fixed gradients: the `GRAD:` prefix was not stripped, leaving transparent tints and Dock/folders unrestored. Legibility now darkens gradients too and the HUD uses a stronger adjustment. 32-bit iOS 7/8/9 compatibility.
+**EN:** Working **Respring** button at the top-left (injected into Settings). Shorter, bilingual menus and docs. Fixed gradients: the `GRAD:` prefix was not stripped and left transparent tints; switching back to a solid only restored CC, HUD and NC, not the Dock or folders. All surfaces now refresh. Legibility darkens gradients too and the HUD uses a stronger adjustment. 32-bit iOS 7 (tested on iPad 3); iOS 8 likely, iOS 9 unverified.
 
 ## 1.1.1
 

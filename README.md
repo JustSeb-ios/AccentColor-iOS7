@@ -1,6 +1,6 @@
 # Accent Color
 
-Tweak de 32 bits para iOS 7, probado en iPad 3. / 32-bit tweak for iOS 7, tested on iPad 3.
+Tweak de 32 bits para iOS 7, probado en iPad 3; iOS 8 probable, iOS 9 sin verificar. / 32-bit tweak for iOS 7, tested on iPad 3; iOS 8 likely, iOS 9 unverified.
 
 [Descarga / Download](https://github.com/JustSeb-ios/AccentColor-iOS7/releases/latest) · [Novedades / Changelog](CHANGELOG.md)
 
@@ -26,13 +26,13 @@ Tiñe el fondo de **Control Center**, **Notification Center**, el **HUD de volum
 Descarga el `.deb` con Safari y ábrelo en Filza → **Instalar** → **Respring**. Por SSH:
 
 ```sh
-dpkg -i com.sebas.accentcolor_1.1.1_iphoneos-arm.deb
-killall -9 SpringBoard
+dpkg -i com.sebas.accentcolor_1.1.2_iphoneos-arm.deb
+killall -9 backboardd
 ```
 
 ### Cómo funciona y límites
 
-Coloca una capa de color sobre el desenfoque de SpringBoard, debajo de iconos y textos; si Reducir transparencia está activo, tiñe el fondo opaco. Tras cambiar el color, vuelve a abrir la pantalla o pulsa **Respring**. Solo actúa en SpringBoard.
+Coloca una capa de color sobre el desenfoque de SpringBoard, debajo de iconos y textos; si Reducir transparencia está activo, tiñe el fondo opaco. Tras cambiar el color, vuelve a abrir la pantalla o pulsa **Respring**. El tinte actúa en SpringBoard; el botón se inyecta en Ajustes.
 
 ### Compilar
 
@@ -60,13 +60,13 @@ Tints the background of **Control Center**, **Notification Center**, the **volum
 Download the `.deb` in Safari and open it with Filza → **Install** → **Respring**. Over SSH:
 
 ```sh
-dpkg -i com.sebas.accentcolor_1.1.1_iphoneos-arm.deb
-killall -9 SpringBoard
+dpkg -i com.sebas.accentcolor_1.1.2_iphoneos-arm.deb
+killall -9 backboardd
 ```
 
 ### How it works and limits
 
-It places a color layer over the SpringBoard blur, below icons and text; with Reduce Transparency enabled it tints the opaque background instead. After changing the color, reopen the surface or tap **Respring**. It only runs inside SpringBoard.
+It places a color layer over the SpringBoard blur, below icons and text; with Reduce Transparency enabled it tints the opaque background instead. After changing the color, reopen the surface or tap **Respring**. Tinting runs in SpringBoard; the button is injected into Settings.
 
 ### Build
 

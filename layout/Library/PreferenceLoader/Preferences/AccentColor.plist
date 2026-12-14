@@ -19,9 +19,7 @@
 			<key>label</key>
 			<string>Respring / Respring</string>
 			<key>action</key>
-			<string>respring</string>
-			<key>PostNotification</key>
-			<string>com.sebas.accentcolor.respring</string>
+			<string>accentColorRespring</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -46,87 +44,87 @@
 			<string>PSListItemsController</string>
 			<key>shortTitles</key>
 			<array>
-				<string>Cielo</string>
-				<string>Azul</string>
-				<string>Hielo</string>
-				<string>Acero</string>
-				<string>Marino</string>
-				<string>Turquesa</string>
-				<string>Menta</string>
-				<string>Teal</string>
-				<string>Verde</string>
-				<string>Bosque</string>
-				<string>Lima</string>
-				<string>Amarillo</string>
-				<string>Ámbar</string>
-				<string>Oro</string>
-				<string>Naranja</string>
-				<string>Coral</string>
-				<string>Terracota</string>
-				<string>Rojo</string>
-				<string>Carmesí</string>
-				<string>Vino</string>
-				<string>Rosa</string>
-				<string>Palo</string>
-				<string>Fucsia</string>
-				<string>Morado</string>
-				<string>Lavanda</string>
-				<string>Violeta</string>
-				<string>Grafito</string>
-				<string>Pizarra</string>
-				<string>Arena</string>
-				<string>Humo</string>
-				<string>Negro</string>
-				<string>Degradé Azul</string>
-				<string>Degradé Atardecer</string>
-				<string>Degradé Océano</string>
-				<string>Degradé Menta</string>
-				<string>Degradé Noche</string>
-				<string>Degradé Fuego</string>
-				<string>Degradé Lavanda</string>
-				<string>Degradé Rosa</string>
+				<string>Sky / Cielo</string>
+				<string>iOS blue / Azul iOS</string>
+				<string>Ice / Hielo</string>
+				<string>Steel / Acero</string>
+				<string>Navy / Marino</string>
+				<string>Turquoise / Turquesa</string>
+				<string>Mint / Menta</string>
+				<string>Teal / Azul verdoso</string>
+				<string>Green / Verde</string>
+				<string>Forest / Bosque</string>
+				<string>Lime / Lima</string>
+				<string>Yellow / Amarillo</string>
+				<string>Amber / Ámbar</string>
+				<string>Gold / Oro</string>
+				<string>Orange / Naranja</string>
+				<string>Coral / Coral</string>
+				<string>Terracotta / Terracota</string>
+				<string>Red / Rojo</string>
+				<string>Crimson / Carmesí</string>
+				<string>Wine / Vino</string>
+				<string>Pink / Rosa</string>
+				<string>Dusty rose / Rosa palo</string>
+				<string>Fuchsia / Fucsia</string>
+				<string>Purple / Morado</string>
+				<string>Lavender / Lavanda</string>
+				<string>Violet / Violeta</string>
+				<string>Graphite / Grafito</string>
+				<string>Slate / Pizarra</string>
+				<string>Sand / Arena</string>
+				<string>Smoke / Humo</string>
+				<string>Black / Negro</string>
+				<string>Blue / Azul</string>
+				<string>Sunset / Atardecer</string>
+				<string>Ocean / Océano</string>
+				<string>Mint / Menta</string>
+				<string>Night / Noche</string>
+				<string>Fire / Fuego</string>
+				<string>Lavender / Lavanda</string>
+				<string>Rose / Rosa</string>
 			</array>
 			<key>validTitles</key>
 			<array>
-				<string>Azul cielo (5AC8FA)</string>
-				<string>Azul iOS (007AFF)</string>
-				<string>Azul hielo (9ED8F5)</string>
-				<string>Azul acero (4A6FA5)</string>
-				<string>Azul marino (1F3A5F)</string>
-				<string>Turquesa (30B0C7)</string>
-				<string>Menta (00C7BE)</string>
-				<string>Verde azulado (2A9D8F)</string>
-				<string>Verde iOS (34C759)</string>
-				<string>Verde bosque (2E7D32)</string>
-				<string>Lima (9ACD32)</string>
-				<string>Amarillo (FFCC00)</string>
-				<string>Ámbar (FFB300)</string>
-				<string>Dorado (D4A017)</string>
-				<string>Naranja (FF9500)</string>
-				<string>Coral (FF6B4A)</string>
-				<string>Terracota (C96A4B)</string>
-				<string>Rojo (FF3B30)</string>
-				<string>Carmesí (C62828)</string>
-				<string>Vino (7B1E3A)</string>
-				<string>Rosa (FF2D55)</string>
-				<string>Rosa palo (E8A0BF)</string>
-				<string>Fucsia (D63384)</string>
-				<string>Morado (AF52DE)</string>
-				<string>Lavanda (9B8AC4)</string>
-				<string>Violeta (5E3A87)</string>
-				<string>Grafito (3A3A3C)</string>
-				<string>Pizarra (4A5568)</string>
-				<string>Arena (C9B79C)</string>
-				<string>Blanco humo (E5E5EA)</string>
-				<string>Negro suave (1C1C1E)</string>
-				<string>Degradé azul (azul cielo → azul marino)</string>
-				<string>Degradé atardecer (naranja → rosa)</string>
-				<string>Degradé océano (turquesa → azul marino)</string>
-				<string>Degradé menta (menta → verde azulado)</string>
-				<string>Degradé noche (pizarra → negro suave)</string>
-				<string>Degradé fuego (amarillo → rojo)</string>
-				<string>Degradé lavanda (lavanda → violeta)</string>
-				<string>Degradé rosa (rosa palo → fucsia)</string>
+				<string>Sky / Cielo</string>
+				<string>iOS blue / Azul iOS</string>
+				<string>Ice / Hielo</string>
+				<string>Steel / Acero</string>
+				<string>Navy / Marino</string>
+				<string>Turquoise / Turquesa</string>
+				<string>Mint / Menta</string>
+				<string>Teal / Azul verdoso</string>
+				<string>Green / Verde</string>
+				<string>Forest / Bosque</string>
+				<string>Lime / Lima</string>
+				<string>Yellow / Amarillo</string>
+				<string>Amber / Ámbar</string>
+				<string>Gold / Oro</string>
+				<string>Orange / Naranja</string>
+				<string>Coral / Coral</string>
+				<string>Terracotta / Terracota</string>
+				<string>Red / Rojo</string>
+				<string>Crimson / Carmesí</string>
+				<string>Wine / Vino</string>
+				<string>Pink / Rosa</string>
+				<string>Dusty rose / Rosa palo</string>
+				<string>Fuchsia / Fucsia</string>
+				<string>Purple / Morado</string>
+				<string>Lavender / Lavanda</string>
+				<string>Violet / Violeta</string>
+				<string>Graphite / Grafito</string>
+				<string>Slate / Pizarra</string>
+				<string>Sand / Arena</string>
+				<string>Smoke / Humo</string>
+				<string>Black / Negro</string>
+				<string>Blue / Azul</string>
+				<string>Sunset / Atardecer</string>
+				<string>Ocean / Océano</string>
+				<string>Mint / Menta</string>
+				<string>Night / Noche</string>
+				<string>Fire / Fuego</string>
+				<string>Lavender / Lavanda</string>
+				<string>Rose / Rosa</string>
 			</array>
 			<key>validValues</key>
 			<array>

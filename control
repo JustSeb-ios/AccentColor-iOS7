@@ -2,7 +2,7 @@ Package: com.sebas.accentcolor
 Name: Accent Color
 Version: 1.1.2
 Architecture: iphoneos-arm
-Description: ES: colores y degradados para CC, NC, HUD, Dock y carpetas en iOS 7/8/9 de 32 bits (probado en iPad 3). EN: colors and gradients for CC, NC, HUD, Dock and folders on 32-bit iOS 7/8/9 (tested on iPad 3).
+Description: ES: colores y degradados para CC, NC, HUD, Dock y carpetas en iOS 7 de 32 bits (probado en iPad 3); iOS 8 probable. EN: colors and gradients for CC, NC, HUD, Dock and folders on 32-bit iOS 7 (tested on iPad 3); iOS 8 likely.
 Maintainer: Sebas
 Author: Sebas
 Section: Tweaks
