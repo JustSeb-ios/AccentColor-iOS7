@@ -211,7 +211,7 @@
 			<key>label</key>
 			<string>Per surface / Por superficie</string>
 			<key>footerText</key>
-			<string>EN: Only used when 'Same color for all' is off. / ES: Solo se usan si 'Mismo color para todo' está apagado.</string>
+			<string>EN: Used only when 'Same color for all' is off (CC, NC, Dock, Folders). / ES: Solo se usan si 'Mismo color para todo' está apagado (CC, NC, Dock, Carpetas).</string>
 		</dict>
 		<dict>
 			<key>cell</key>

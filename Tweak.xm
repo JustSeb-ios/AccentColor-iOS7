@@ -80,6 +80,9 @@ static NSString *gNCGradientSpec = nil;
 static UIColor *gDockColor = nil;
 static BOOL gDockUseGradient = NO;
 static NSString *gDockGradientSpec = nil;
+static UIColor *gFolderColor = nil;
+static BOOL gFolderUseGradient = NO;
+static NSString *gFolderGradientSpec = nil;
 
 /* Cached effective colors for label contrast decisions. */
 static UIColor *gEffectiveDockColor = nil;

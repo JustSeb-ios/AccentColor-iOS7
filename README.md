@@ -16,7 +16,7 @@ Tiñe **Control Center**, **Notification Center**, el **HUD de volumen**, el **D
 - **Reducir transparencia** (opcional): mejora el rendimiento y reduce el lag de la UI.
 - Los nombres que dicen **Degradado** son degradados.
 
-Instala el `.deb` con Filza o por SSH (`dpkg -i ...` y `killall -9 backboardd`).
+Instala el `.deb` con Filza y haz respring.
 
 ---
 
@@ -30,4 +30,4 @@ Tints **Control Center**, **Notification Center**, the **volume HUD**, the **Doc
 - **Reduce Transparency** (optional): improves performance and reduces UI lag.
 - Names marked **Gradient** are gradients.
 
-Install the `.deb` with Filza or via SSH (`dpkg -i ...` and `killall -9 backboardd`).
+Install the `.deb` with Filza and respring.
