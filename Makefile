@@ -1,4 +1,4 @@
-TARGET = iphone:clang:9.3:7.0
+TARGET = iphone:clang:10.3:7.0
 ARCHS = armv7
 INSTALL_TARGET_PROCESSES = SpringBoard
 
