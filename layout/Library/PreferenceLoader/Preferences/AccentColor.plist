@@ -15,17 +15,27 @@
 	<array>
 		<dict>
 			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>label</key>
+			<string>Respring / Respring</string>
+			<key>action</key>
+			<string>respring</string>
+			<key>PostNotification</key>
+			<string>com.sebas.accentcolor.respring</string>
+		</dict>
+		<dict>
+			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>label</key>
-			<string>Color</string>
+			<string>Color / Color</string>
 			<key>footerText</key>
-			<string>Elige un color o un degradado de la paleta (Degradé …) o escribe tu propio HEX (RRGGBB, #RRGGBB o RGB). Los degradados son fijos (no transparentes de iPhone 5s) y van de arriba a abajo.</string>
+			<string>Pick a solid color or gradient, or type a HEX value. / Elige color o degradado, o escribe un HEX.</string>
 		</dict>
 		<dict>
 			<key>cell</key>
 			<string>PSLinkListCell</string>
 			<key>label</key>
-			<string>Paleta de colores</string>
+			<string>Palette / Paleta</string>
 			<key>key</key>
 			<string>HexColor</string>
 			<key>defaults</key>
@@ -167,7 +177,7 @@
 			<key>cell</key>
 			<string>PSEditTextCell</string>
 			<key>label</key>
-			<string>Color HEX propio</string>
+			<string>HEX</string>
 			<key>key</key>
 			<string>HexColor</string>
 			<key>defaults</key>
@@ -187,9 +197,9 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>label</key>
-			<string>Intensidad</string>
+			<string>Tint / Tinte</string>
 			<key>footerText</key>
-			<string>0.2 = muy transparente; 1.0 = color sólido. Si el texto no se lee bien, baja la intensidad o prueba un tono más oscuro de la paleta.</string>
+			<string>0.2 light, 1.0 solid. / 0.2 claro, 1.0 sólido.</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -208,20 +218,22 @@
 			<true/>
 			<key>PostNotification</key>
 			<string>com.sebas.accentcolor.prefnoti</string>
+			<key>label</key>
+			<string>Intensity / Intensidad</string>
 		</dict>
 		<dict>
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>label</key>
-			<string>Legibilidad</string>
+			<string>Readability / Legibilidad</string>
 			<key>footerText</key>
-			<string>Oscurece un poco el tinte en el HUD de volumen, Notification Center, el Dock y las carpetas para que el texto blanco se lea mejor. Control Center mantiene el color exacto. Desactívalo si prefieres el color tal cual.</string>
+			<string>Darker HUD and NC tints / HUD y NC más oscuros</string>
 		</dict>
 		<dict>
 			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>label</key>
-			<string>Mejorar legibilidad</string>
+			<string>Legibility / Legibilidad</string>
 			<key>key</key>
 			<string>Legibility</string>
 			<key>defaults</key>
@@ -235,9 +247,7 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>label</key>
-			<string>Aplicar en</string>
-			<key>footerText</key>
-			<string>Funciona con Reducir transparencia activado: en ese modo se tiñe el fondo opaco que usa iOS en lugar del desenfoque.</string>
+			<string>Apply to / Aplicar en</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -271,7 +281,7 @@
 			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>label</key>
-			<string>HUD de volumen</string>
+			<string>Volume HUD / HUD de volumen</string>
 			<key>key</key>
 			<string>ApplyVolumeHUD</string>
 			<key>defaults</key>
@@ -285,7 +295,7 @@
 			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>label</key>
-			<string>Dock (barra de tareas)</string>
+			<string>Dock</string>
 			<key>key</key>
 			<string>ApplyDock</string>
 			<key>defaults</key>
@@ -299,7 +309,7 @@
 			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>label</key>
-			<string>Carpetas</string>
+			<string>Folders / Carpetas</string>
 			<key>key</key>
 			<string>ApplyFolders</string>
 			<key>defaults</key>
@@ -308,12 +318,6 @@
 			<true/>
 			<key>PostNotification</key>
 			<string>com.sebas.accentcolor.prefnoti</string>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSGroupCell</string>
-			<key>footerText</key>
-			<string>Los cambios se aplican al volver a abrir cada pantalla. Si algo no cambia, cierra y vuelve a abrir esa pantalla o haz un respring.</string>
 		</dict>
 	</array>
 </dict>

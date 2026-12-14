@@ -4,13 +4,15 @@
 #import <QuartzCore/QuartzCore.h>
 #import <objc/runtime.h>
 #import <dispatch/dispatch.h>
+#import <signal.h>
+#import <unistd.h>
 #import <substrate.h>
 
 #define ACC_PREFS_PATH @"/var/mobile/Library/Preferences/com.sebas.accentcolor.plist"
 #define ACC_NOTIFY_NAME "com.sebas.accentcolor.prefnoti"
+#define ACC_RESPRING_NOTIFY "com.sebas.accentcolor.respring"
 #define ACC_OVERLAY_TAG 0xACCE55
 #define ACC_DEFAULT_HEX @"5AC8FA"
-#define ACC_GRAD_TAG 0xAC6DAD
 
 /*
  * Private SpringBoard classes from iOS 7.1. We only declare what we use.
@@ -104,17 +106,27 @@ static UIColor *ACCDarkenedColor(UIColor *color, CGFloat amount) {
     return [UIColor colorWithRed:r * factor green:g * factor blue:b * factor alpha:a];
 }
 
+/* "GRAD:AABBCC-DDEEFF;v" -> both colors. The prefix used to be left in the
+ * first HEX, which made every gradient parse fail and left clear overlays. */
 static void ACCParseGradientSpec(NSString *spec, UIColor **outA, UIColor **outB, BOOL *outVertical) {
     if (outA) *outA = nil;
     if (outB) *outB = nil;
     if (outVertical) *outVertical = YES;
     if (![spec isKindOfClass:[NSString class]]) return;
-    NSArray *parts = [spec componentsSeparatedByString:@";"];
-    if (parts.count < 2) return;
+
+    NSString *body = spec;
+    if ([body hasPrefix:@"GRADIENT:"]) {
+        body = [body substringFromIndex:9];
+    } else if ([body hasPrefix:@"GRAD:"]) {
+        body = [body substringFromIndex:5];
+    }
+
+    NSArray *parts = [body componentsSeparatedByString:@";"];
     NSString *colorsPart = parts[0];
-    NSString *dirPart = [parts[1] lowercaseString];
+    NSString *dirPart = parts.count > 1 ? [parts[1] lowercaseString] : @"v";
     NSArray *hexes = [colorsPart componentsSeparatedByString:@"-"];
     if (hexes.count < 2) return;
+
     UIColor *a = ACCColorFromHex(hexes[0]);
     UIColor *b = ACCColorFromHex(hexes[1]);
     if (!a || !b) return;
@@ -123,37 +135,37 @@ static void ACCParseGradientSpec(NSString *spec, UIColor **outA, UIColor **outB,
     if (outVertical) *outVertical = ![dirPart isEqualToString:@"h"];
 }
 
-/*
- * Legibility mode darkens the tint just a bit on the surfaces that show white
- * text on top (volume HUD, Notification Center, Dock and folders). Control
- * Center keeps the exact color because its controls are white line icons that
- * read well on any tone.
- */
-static UIColor *ACCTintForSurface(ACCSurface surface) {
-    UIColor *color = gAccentColor;
-    if (!color || !gLegibility) return color;
-
-    CGFloat lum = ACCColorLuminance(color);
+/* Stronger for the small volume HUD, gentler elsewhere. */
+static CGFloat ACCLegibilityAmount(ACCSurface surface, CGFloat luminance) {
+    if (!gLegibility) return 0.0f;
     CGFloat amount = 0.0f;
     switch (surface) {
         case ACCSurfaceVolumeHUD:
-            amount = 0.18f + 0.32f * lum;
+            amount = 0.38f + 0.34f * luminance;
             break;
         case ACCSurfaceNotificationCenter:
-            amount = 0.06f + 0.22f * lum;
+            amount = 0.14f + 0.24f * luminance;
             break;
         case ACCSurfaceFolder:
-            amount = 0.06f + 0.16f * lum;
+            amount = 0.08f + 0.18f * luminance;
             break;
         case ACCSurfaceDock:
-            amount = 0.04f + 0.12f * lum;
+            amount = 0.06f + 0.14f * luminance;
             break;
         case ACCSurfaceControlCenter:
         default:
             amount = 0.0f;
             break;
     }
-    return amount > 0.001f ? ACCDarkenedColor(color, amount) : color;
+    if (amount < 0.0f) amount = 0.0f;
+    if (amount > 0.78f) amount = 0.78f;
+    return amount;
+}
+
+static UIColor *ACCTintForSurface(ACCSurface surface) {
+    UIColor *color = gAccentColor;
+    if (!color) return color;
+    return ACCDarkenedColor(color, ACCLegibilityAmount(surface, ACCColorLuminance(color)));
 }
 
 #pragma mark - Preferences
@@ -190,15 +202,24 @@ static void ACCLoadPrefs(void) {
         hexPref = ACC_DEFAULT_HEX;
     }
 
-    gUseGradient = [hexPref hasPrefix:@"GRAD:"];
+    gUseGradient = [hexPref hasPrefix:@"GRAD:"] || [hexPref hasPrefix:@"GRADIENT:"];
+    gGradientSpec = nil;
+    gAccentColor = nil;
+
     if (gUseGradient) {
-        gGradientSpec = [hexPref copy];
         UIColor *ga = nil, *gb = nil;
         BOOL gv = YES;
-        ACCParseGradientSpec(gGradientSpec, &ga, &gb, &gv);
-        gAccentColor = ga ?: ACCColorFromHex(@"5AC8FA");
-    } else {
-        gGradientSpec = nil;
+        ACCParseGradientSpec(hexPref, &ga, &gb, &gv);
+        if (ga && gb) {
+            gGradientSpec = [hexPref copy];
+            gAccentColor = ga;
+        } else {
+            /* Invalid value must never leave a transparent tint behind. */
+            gUseGradient = NO;
+        }
+    }
+
+    if (!gUseGradient) {
         UIColor *color = ACCColorFromHex(hexPref);
         if (!color) color = ACCColorFromHex(ACC_DEFAULT_HEX);
         gAccentColor = color;
@@ -217,6 +238,16 @@ static void ACCApplyControlCenter(SBControlCenterContentContainerView *container
 static void ACCApplyVolumeHUD(SBHUDView *hudView);
 static void ACCApplyDock(SBDockView *dockView);
 static void ACCApplyFolder(SBFolderView *folderView);
+
+/* Settings button posts this; SpringBoard restarts itself, no preference
+ * bundle is needed. */
+static void ACCRespring(CFNotificationCenterRef center,
+                        void *observer,
+                        CFStringRef name,
+                        const void *object,
+                        CFDictionaryRef userInfo) {
+    kill(getpid(), SIGKILL);
+}
 
 /* Re-tints already visible surfaces (mainly the Dock and open folders) so a
  * change in Settings is reflected without a respring. */
@@ -262,6 +293,10 @@ static void ACCPrefsChanged(CFNotificationCenterRef center,
     dispatch_async(dispatch_get_main_queue(), ^{
         refreshScheduled = NO;
         ACCRefreshVisibleSurfaces();
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.4 * NSEC_PER_SEC)),
+                       dispatch_get_main_queue(), ^{
+            ACCRefreshVisibleSurfaces();
+        });
     });
 }
 
@@ -341,34 +376,49 @@ static UIView *ACCMakeSolidOverlay(void) {
     return overlay;
 }
 
-static void ACCApplyGradientToView(UIView *overlayView, CGRect bounds, CGFloat radius) {
-    UIColor *ca = nil, *cb = nil;
-    BOOL vertical = YES;
-    ACCParseGradientSpec(gGradientSpec, &ca, &cb, &vertical);
-    if (!ca || !cb) return;
+/* One place for both solid and gradient tints: no transparent overlay is ever
+ * left behind, and legibility is applied to gradients too. */
+static void ACCApplyTintToOverlay(UIView *overlayView, CGRect bounds, CGFloat radius, ACCSurface surface) {
+    if (!overlayView) return;
 
     CAGradientLayer *grad = nil;
-    for (CALayer *layer in overlayView.layer.sublayers) {
-        if (layer.name && [layer.name isEqualToString:@"ACGradient"]) {
-            grad = (CAGradientLayer *)layer;
-            break;
-        }
+    UIColor *ca = nil, *cb = nil;
+    BOOL vertical = YES;
+
+    if (gUseGradient && gGradientSpec) {
+        ACCParseGradientSpec(gGradientSpec, &ca, &cb, &vertical);
+        if (!ca || !cb) ca = nil;
     }
-    if (!grad) {
+
+    if (ca && cb) {
+        CGFloat amount = ACCLegibilityAmount(surface,
+            (ACCColorLuminance(ca) + ACCColorLuminance(cb)) / 2.0f);
+        ca = ACCDarkenedColor(ca, amount);
+        cb = ACCDarkenedColor(cb, amount);
+
+        for (CALayer *layer in [overlayView.layer.sublayers copy]) {
+            if ([layer.name isEqualToString:@"ACGradient"]) [layer removeFromSuperlayer];
+        }
         grad = [CAGradientLayer layer];
         grad.name = @"ACGradient";
         [overlayView.layer insertSublayer:grad atIndex:0];
+        grad.frame = CGRectMake(0, 0, bounds.size.width, bounds.size.height);
+        grad.colors = @[ (id)ca.CGColor, (id)cb.CGColor ];
+        grad.startPoint = CGPointMake(0, 0);
+        grad.endPoint = vertical ? CGPointMake(0, 1) : CGPointMake(1, 0);
+        grad.cornerRadius = radius;
+        grad.masksToBounds = (radius > 0.0f);
+        overlayView.backgroundColor = [UIColor clearColor];
+    } else {
+        for (CALayer *layer in [overlayView.layer.sublayers copy]) {
+            if ([layer.name isEqualToString:@"ACGradient"]) [layer removeFromSuperlayer];
+        }
+        UIColor *solid = ACCTintForSurface(surface);
+        overlayView.backgroundColor = solid ?: ACCColorFromHex(ACC_DEFAULT_HEX);
     }
 
-    grad.frame = CGRectMake(0, 0, bounds.size.width, bounds.size.height);
-    grad.colors = @[ (id)ca.CGColor, (id)cb.CGColor ];
-    grad.startPoint = CGPointMake(0, 0);
-    grad.endPoint = vertical ? CGPointMake(0, 1) : CGPointMake(1, 0);
-    grad.cornerRadius = radius;
-    grad.masksToBounds = (radius > 0.0f);
     overlayView.layer.cornerRadius = radius;
     overlayView.layer.masksToBounds = (radius > 0.0f);
-    overlayView.backgroundColor = [UIColor clearColor];
 }
 
 /*
@@ -405,16 +455,7 @@ static void ACCApplyBlurSurface(UIView *backdrop, UIView *content, UIView *cover
     if (overlayInParent) {
         overlay.frame = backdrop.frame;
         CGFloat r = backdrop.layer.cornerRadius;
-        overlay.layer.masksToBounds = (r > 0.0f);
-        if (gUseGradient) {
-            ACCApplyGradientToView(overlay, overlay.bounds, r);
-        } else {
-            for (CALayer *layer in overlay.layer.sublayers) {
-                if (layer.name && [layer.name isEqualToString:@"ACGradient"]) [layer removeFromSuperlayer];
-            }
-            overlay.backgroundColor = ACCTintForSurface(surface);
-            overlay.layer.cornerRadius = r;
-        }
+        ACCApplyTintToOverlay(overlay, overlay.bounds, r, surface);
         if (overlay.superview != container) [container addSubview:overlay];
         if (belowContent && content) {
             [container insertSubview:overlay belowSubview:content];
@@ -426,16 +467,7 @@ static void ACCApplyBlurSurface(UIView *backdrop, UIView *content, UIView *cover
     } else {
         overlay.frame = backdrop.bounds;
         CGFloat r = backdrop.layer.cornerRadius;
-        overlay.layer.masksToBounds = (r > 0.0f);
-        if (gUseGradient) {
-            ACCApplyGradientToView(overlay, overlay.bounds, r);
-        } else {
-            for (CALayer *layer in overlay.layer.sublayers) {
-                if (layer.name && [layer.name isEqualToString:@"ACGradient"]) [layer removeFromSuperlayer];
-            }
-            overlay.backgroundColor = ACCTintForSurface(surface);
-            overlay.layer.cornerRadius = r;
-        }
+        ACCApplyTintToOverlay(overlay, overlay.bounds, r, surface);
         if (overlay.superview != container) [container addSubview:overlay];
         if (belowContent && content) {
             [container insertSubview:overlay belowSubview:content];
@@ -480,17 +512,7 @@ static void ACCFillView(UIView *view, ACCSurface surface, CGFloat radiusOverride
 
     overlay.frame = view.bounds;
     overlay.alpha = gOpacity;
-    overlay.layer.masksToBounds = (radius > 0.0f);
-
-    if (gUseGradient) {
-        ACCApplyGradientToView(overlay, overlay.bounds, radius);
-    } else {
-        for (CALayer *layer in overlay.layer.sublayers) {
-            if (layer.name && [layer.name isEqualToString:@"ACGradient"]) [layer removeFromSuperlayer];
-        }
-        overlay.backgroundColor = ACCTintForSurface(surface);
-        overlay.layer.cornerRadius = radius;
-    }
+    ACCApplyTintToOverlay(overlay, overlay.bounds, radius, surface);
 }
 
 #pragma mark - Surfaces
@@ -499,8 +521,13 @@ static void ACCApplyControlCenter(SBControlCenterContentContainerView *container
     ACCRefreshPrefsIfNeeded();
 
     UIView *accessibility = ACCGetIvar(containerView, "_accessibilityBackgroundView");
-    _UIBackdropView *backdrop = containerView.backdropView;
-    UIView *content = containerView.contentView;
+    _UIBackdropView *backdrop = nil;
+    if ([containerView respondsToSelector:@selector(backdropView)]) {
+        backdrop = [containerView backdropView];
+    }
+    if (!backdrop) backdrop = ACCGetIvar(containerView, "_backdropView");
+    UIView *content = ACCGetIvar(containerView, "_contentView");
+    if (!content) content = containerView.contentView;
     UIView *backdropParent = backdrop.superview;
     BOOL on = gEnabled && gApplyControlCenter && gAccentColor && gOpacity > 0.001f;
 
@@ -530,7 +557,11 @@ static void ACCApplyNotificationCenter(SBNotificationCenterViewController *viewC
 
     UIView *root = viewController.view;
     UIView *background = ACCGetIvar(viewController, "_backgroundView");
-    _UIBackdropView *backdrop = viewController.backdropView;
+    _UIBackdropView *backdrop = nil;
+    if ([viewController respondsToSelector:@selector(backdropView)]) {
+        backdrop = [viewController backdropView];
+    }
+    if (!backdrop) backdrop = ACCGetIvar(viewController, "_backdropView");
     UIView *content = ACCGetIvar(viewController, "_contentView");
     UIView *backdropParent = backdrop.superview;
     BOOL on = gEnabled && gApplyNotificationCenter && gAccentColor && gOpacity > 0.001f;
@@ -599,19 +630,12 @@ static void ACCApplyDock(SBDockView *dockView) {
         return;
     }
 
+    /* Fixed priority: switching targets mid-transition used to leave the
+     * overlay on a hidden view, so the Dock never came back. */
     UIView *target = nil;
-    NSUInteger bestIndex = 0;
-    UIView *cands[3] = {background, backgroundImage, accessibility};
-    for (int i = 0; i < 3; i++) {
-        UIView *c = cands[i];
-        if (!ACCViewIsShown(c)) continue;
-        NSUInteger idx = [dockView.subviews indexOfObjectIdenticalTo:c];
-        if (idx == NSNotFound) continue;
-        if (!target || idx >= bestIndex) {
-            target = c;
-            bestIndex = idx;
-        }
-    }
+    if (ACCViewIsShown(background)) target = background;
+    else if (ACCViewIsShown(backgroundImage)) target = backgroundImage;
+    else if (ACCViewIsShown(accessibility)) target = accessibility;
 
     if (target) {
         ACCRemoveOverlaysExcept(target, dockView, background, backgroundImage, accessibility);
@@ -770,10 +794,17 @@ static void ACCApplyFolder(SBFolderView *folderView) {
 %ctor {
     ACCLoadPrefs();
 
-    CFNotificationCenterAddObserver(CFNotificationCenterGetDarwinNotifyCenter(),
+    CFNotificationCenterRef center = CFNotificationCenterGetDarwinNotifyCenter();
+    CFNotificationCenterAddObserver(center,
                                     NULL,
                                     ACCPrefsChanged,
                                     CFSTR(ACC_NOTIFY_NAME),
+                                    NULL,
+                                    CFNotificationSuspensionBehaviorCoalesce);
+    CFNotificationCenterAddObserver(center,
+                                    NULL,
+                                    ACCRespring,
+                                    CFSTR(ACC_RESPRING_NOTIFY),
                                     NULL,
                                     CFNotificationSuspensionBehaviorCoalesce);
 
