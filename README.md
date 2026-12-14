@@ -13,6 +13,14 @@ La idea es sencilla: encima del fondo original se coloca una capa del color
 elegido, debajo de los iconos y controles. Asi no se toca el contenido y se
 puede desactivar en cualquier momento sin dejar rastro.
 
+## Enlaces
+
+- Repositorio: <https://github.com/JustSeb-ios/AccentColor-iOS7>
+- Descarga directa del `.deb`:
+  <https://github.com/JustSeb-ios/AccentColor-iOS7/releases/tag/v1.0.0>
+- El `.deb` ya compilado tambien esta en esta carpeta:
+  `com.sebas.accentcolor_1.0.0_iphoneos-arm.deb`
+
 ---
 
 ## 1. Lo que necesitas
