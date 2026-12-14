@@ -228,28 +228,33 @@ static BOOL ACCIsGradientSpec(NSString *spec) {
         ([spec hasPrefix:@"GRAD:"] || [spec hasPrefix:@"GRADIENT:"]);
 }
 
-static void ACCParseColorPref(NSString *pref, UIColor **outColor, BOOL *outGradient, NSString **outSpec) {
-    if (outColor) *outColor = nil;
-    if (outGradient) *outGradient = NO;
-    if (outSpec) *outSpec = nil;
-    if (![pref isKindOfClass:[NSString class]] || pref.length == 0) return;
+typedef struct {
+    UIColor *color;
+    BOOL gradient;
+    NSString *spec;
+} ACCParsedColor;
+
+static ACCParsedColor ACCParseColorPref(NSString *pref) {
+    ACCParsedColor r = { nil, NO, nil };
+    if (![pref isKindOfClass:[NSString class]] || pref.length == 0) return r;
 
     if (ACCIsGradientSpec(pref)) {
         UIColor *ga = nil, *gb = nil;
         BOOL gv = YES;
         ACCParseGradientSpec(pref, &ga, &gb, &gv);
         if (ga && gb) {
-            if (outGradient) *outGradient = YES;
-            if (outSpec) *outSpec = [pref copy];
-            if (outColor) *outColor = ga;
-            return;
+            r.color = ga;
+            r.gradient = YES;
+            r.spec = [pref copy];
+            return r;
         }
     }
 
     UIColor *color = ACCColorFromHex(pref);
     if (color) {
-        if (outColor) *outColor = color;
+        r.color = color;
     }
+    return r;
 }
 
 static void ACCColorForSurface(ACCSurface surface, UIColor **outColor, BOOL *outGradient, NSString **outSpec) {
@@ -346,7 +351,10 @@ static void ACCLoadPrefs(void) {
         hexPref = ACC_DEFAULT_HEX;
     }
 
-    ACCParseColorPref(hexPref, &gAccentColor, &gUseGradient, &gGradientSpec);
+    ACCParsedColor global = ACCParseColorPref(hexPref);
+    gAccentColor = global.color;
+    gUseGradient = global.gradient;
+    gGradientSpec = global.spec;
     if (!gAccentColor) {
         gAccentColor = ACCColorFromHex(ACC_DEFAULT_HEX);
         gUseGradient = NO;
@@ -360,9 +368,14 @@ static void ACCLoadPrefs(void) {
     if (![ccPref isKindOfClass:[NSString class]] || ccPref.length == 0) ccPref = hexPref;
     if (![ncPref isKindOfClass:[NSString class]] || ncPref.length == 0) ncPref = hexPref;
     if (![dockPref isKindOfClass:[NSString class]] || dockPref.length == 0) dockPref = hexPref;
-    ACCParseColorPref(ccPref, &gCCColor, &gCCUseGradient, &gCCGradientSpec);
-    ACCParseColorPref(ncPref, &gNCColor, &gNCUseGradient, &gNCGradientSpec);
-    ACCParseColorPref(dockPref, &gDockColor, &gDockUseGradient, &gDockGradientSpec);
+
+    ACCParsedColor cc = ACCParseColorPref(ccPref);
+    gCCColor = cc.color; gCCUseGradient = cc.gradient; gCCGradientSpec = cc.spec;
+    ACCParsedColor nc = ACCParseColorPref(ncPref);
+    gNCColor = nc.color; gNCUseGradient = nc.gradient; gNCGradientSpec = nc.spec;
+    ACCParsedColor dock = ACCParseColorPref(dockPref);
+    gDockColor = dock.color; gDockUseGradient = dock.gradient; gDockGradientSpec = dock.spec;
+
     if (!gCCColor) { gCCColor = gAccentColor; gCCUseGradient = gUseGradient; gCCGradientSpec = gGradientSpec; }
     if (!gNCColor) { gNCColor = gAccentColor; gNCUseGradient = gUseGradient; gNCGradientSpec = gGradientSpec; }
     if (!gDockColor) { gDockColor = gAccentColor; gDockUseGradient = gUseGradient; gDockGradientSpec = gGradientSpec; }
@@ -388,6 +401,8 @@ static void ACCApplyControlCenter(SBControlCenterContentContainerView *container
 static void ACCApplyVolumeHUD(SBHUDView *hudView);
 static void ACCApplyDock(SBDockView *dockView);
 static void ACCApplyFolder(SBFolderView *folderView);
+static void ACCApplyFolderIcon(SBFolderIconImageView *iconView);
+static void ACCApplyReadableLabels(UIView *root, UIColor *background);
 
 /* Re-tints already visible surfaces (mainly the Dock and open folders) so a
  * change in Settings is reflected without a respring. */
