@@ -1,5 +1,11 @@
 # Novedades / Changelog
 
+## 1.1.5
+
+**ES:** Opción de color separado para **Carpetas** (igual que CC, NC y Dock). Mantiene corrección de safe mode.
+
+**EN:** Separate color option for **Folders** (same as CC, NC and Dock). Keeps safe-mode fix.
+
 ## 1.1.4
 
 **ES:** Corrección crítica de safe mode: se quitaron hooks de iconos/etiquetas riesgosos, se protegieron los hooks y ya no se toca "Reducir transparencia" al iniciar SpringBoard (solo al cambiar el ajuste). Mantiene colores por superficie, degradados y tinte de carpetas.

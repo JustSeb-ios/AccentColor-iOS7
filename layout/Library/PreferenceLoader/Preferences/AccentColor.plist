@@ -641,6 +641,148 @@
 		</dict>
 		<dict>
 			<key>cell</key>
+			<string>PSLinkListCell</string>
+			<key>label</key>
+			<string>Folders / Carpetas</string>
+			<key>key</key>
+			<string>HexColorFolder</string>
+			<key>defaults</key>
+			<string>com.sebas.accentcolor</string>
+			<key>default</key>
+			<string>5AC8FA</string>
+			<key>detail</key>
+			<string>PSListItemsController</string>
+			<key>shortTitles</key>
+			<array>
+				<string>Sky / Cielo</string>
+				<string>iOS blue / Azul iOS</string>
+				<string>Ice / Hielo</string>
+				<string>Steel / Acero</string>
+				<string>Navy / Marino</string>
+				<string>Turquoise / Turquesa</string>
+				<string>Mint / Menta</string>
+				<string>Teal / Azul verdoso</string>
+				<string>Green / Verde</string>
+				<string>Forest / Bosque</string>
+				<string>Lime / Lima</string>
+				<string>Yellow / Amarillo</string>
+				<string>Amber / Ámbar</string>
+				<string>Gold / Oro</string>
+				<string>Orange / Naranja</string>
+				<string>Coral / Coral</string>
+				<string>Terracotta / Terracota</string>
+				<string>Red / Rojo</string>
+				<string>Crimson / Carmesí</string>
+				<string>Wine / Vino</string>
+				<string>Pink / Rosa</string>
+				<string>Dusty rose / Rosa palo</string>
+				<string>Fuchsia / Fucsia</string>
+				<string>Purple / Morado</string>
+				<string>Lavender / Lavanda</string>
+				<string>Violet / Violeta</string>
+				<string>Graphite / Grafito</string>
+				<string>Slate / Pizarra</string>
+				<string>Sand / Arena</string>
+				<string>Smoke / Humo</string>
+				<string>Black / Negro</string>
+				<string>Gradient: Blue / Degradado: Azul</string>
+				<string>Gradient: Sunset / Degradado: Atardecer</string>
+				<string>Gradient: Ocean / Degradado: Océano</string>
+				<string>Gradient: Mint / Degradado: Menta</string>
+				<string>Gradient: Night / Degradado: Noche</string>
+				<string>Gradient: Fire / Degradado: Fuego</string>
+				<string>Gradient: Lavender / Degradado: Lavanda</string>
+				<string>Gradient: Rose / Degradado: Rosa</string>
+			</array>
+			<key>validTitles</key>
+			<array>
+				<string>Sky / Cielo</string>
+				<string>iOS blue / Azul iOS</string>
+				<string>Ice / Hielo</string>
+				<string>Steel / Acero</string>
+				<string>Navy / Marino</string>
+				<string>Turquoise / Turquesa</string>
+				<string>Mint / Menta</string>
+				<string>Teal / Azul verdoso</string>
+				<string>Green / Verde</string>
+				<string>Forest / Bosque</string>
+				<string>Lime / Lima</string>
+				<string>Yellow / Amarillo</string>
+				<string>Amber / Ámbar</string>
+				<string>Gold / Oro</string>
+				<string>Orange / Naranja</string>
+				<string>Coral / Coral</string>
+				<string>Terracotta / Terracota</string>
+				<string>Red / Rojo</string>
+				<string>Crimson / Carmesí</string>
+				<string>Wine / Vino</string>
+				<string>Pink / Rosa</string>
+				<string>Dusty rose / Rosa palo</string>
+				<string>Fuchsia / Fucsia</string>
+				<string>Purple / Morado</string>
+				<string>Lavender / Lavanda</string>
+				<string>Violet / Violeta</string>
+				<string>Graphite / Grafito</string>
+				<string>Slate / Pizarra</string>
+				<string>Sand / Arena</string>
+				<string>Smoke / Humo</string>
+				<string>Black / Negro</string>
+				<string>Gradient: Blue / Degradado: Azul</string>
+				<string>Gradient: Sunset / Degradado: Atardecer</string>
+				<string>Gradient: Ocean / Degradado: Océano</string>
+				<string>Gradient: Mint / Degradado: Menta</string>
+				<string>Gradient: Night / Degradado: Noche</string>
+				<string>Gradient: Fire / Degradado: Fuego</string>
+				<string>Gradient: Lavender / Degradado: Lavanda</string>
+				<string>Gradient: Rose / Degradado: Rosa</string>
+			</array>
+			<key>validValues</key>
+			<array>
+				<string>5AC8FA</string>
+				<string>007AFF</string>
+				<string>9ED8F5</string>
+				<string>4A6FA5</string>
+				<string>1F3A5F</string>
+				<string>30B0C7</string>
+				<string>00C7BE</string>
+				<string>2A9D8F</string>
+				<string>34C759</string>
+				<string>2E7D32</string>
+				<string>9ACD32</string>
+				<string>FFCC00</string>
+				<string>FFB300</string>
+				<string>D4A017</string>
+				<string>FF9500</string>
+				<string>FF6B4A</string>
+				<string>C96A4B</string>
+				<string>FF3B30</string>
+				<string>C62828</string>
+				<string>7B1E3A</string>
+				<string>FF2D55</string>
+				<string>E8A0BF</string>
+				<string>D63384</string>
+				<string>AF52DE</string>
+				<string>9B8AC4</string>
+				<string>5E3A87</string>
+				<string>3A3A3C</string>
+				<string>4A5568</string>
+				<string>C9B79C</string>
+				<string>E5E5EA</string>
+				<string>1C1C1E</string>
+				<string>GRAD:5AC8FA-1F3A5F;v</string>
+				<string>GRAD:FF9500-FF2D55;v</string>
+				<string>GRAD:30B0C7-1F3A5F;v</string>
+				<string>GRAD:00C7BE-2A9D8F;v</string>
+				<string>GRAD:4A5568-1C1C1E;v</string>
+				<string>GRAD:FFCC00-FF3B30;v</string>
+				<string>GRAD:9B8AC4-5E3A87;v</string>
+				<string>GRAD:E8A0BF-D63384;v</string>
+			</array>
+			<key>PostNotification</key>
+			<string>com.sebas.accentcolor.prefnoti</string>
+		</dict>
+		<dict>
+			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>label</key>
 			<string>Tint / Tinte</string>

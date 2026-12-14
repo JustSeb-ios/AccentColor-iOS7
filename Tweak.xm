@@ -350,9 +350,11 @@ static void ACCLoadPrefs(void) {
     NSString *ccPref = [prefs objectForKey:@"HexColorCC"];
     NSString *ncPref = [prefs objectForKey:@"HexColorNC"];
     NSString *dockPref = [prefs objectForKey:@"HexColorDock"];
+    NSString *folderPref = [prefs objectForKey:@"HexColorFolder"];
     if (![ccPref isKindOfClass:[NSString class]] || ccPref.length == 0) ccPref = hexPref;
     if (![ncPref isKindOfClass:[NSString class]] || ncPref.length == 0) ncPref = hexPref;
     if (![dockPref isKindOfClass:[NSString class]] || dockPref.length == 0) dockPref = hexPref;
+    if (![folderPref isKindOfClass:[NSString class]] || folderPref.length == 0) folderPref = hexPref;
 
     gCCGradientSpec = ACCGradientSpecFromPref(ccPref);
     gCCUseGradient = (gCCGradientSpec != nil);
@@ -363,10 +365,14 @@ static void ACCLoadPrefs(void) {
     gDockGradientSpec = ACCGradientSpecFromPref(dockPref);
     gDockUseGradient = (gDockGradientSpec != nil);
     gDockColor = ACCColorFromPref(dockPref);
+    gFolderGradientSpec = ACCGradientSpecFromPref(folderPref);
+    gFolderUseGradient = (gFolderGradientSpec != nil);
+    gFolderColor = ACCColorFromPref(folderPref);
 
     if (!gCCColor) { gCCColor = gAccentColor; gCCUseGradient = gUseGradient; gCCGradientSpec = gGradientSpec; }
     if (!gNCColor) { gNCColor = gAccentColor; gNCUseGradient = gUseGradient; gNCGradientSpec = gGradientSpec; }
     if (!gDockColor) { gDockColor = gAccentColor; gDockUseGradient = gUseGradient; gDockGradientSpec = gGradientSpec; }
+    if (!gFolderColor) { gFolderColor = gAccentColor; gFolderUseGradient = gUseGradient; gFolderGradientSpec = gGradientSpec; }
 
     /* Cache effective colors for label contrast. */
     gEffectiveHUDColor = ACCTintForSurface(ACCSurfaceVolumeHUD) ?: gAccentColor;
