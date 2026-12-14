@@ -293,17 +293,19 @@ static BOOL gReduceTransparencyPrefValue = NO;
 /* Only apply on explicit user pref changes (never on SpringBoard startup).
  * Applying during boot caused a safe-mode loop. */
 static void ACCApplyReduceTransparencyPref(NSDictionary *prefs) {
-    id value = [prefs objectForKey:@"SystemReduceTransparency"];
-    if (!value) return; /* never override the user's system setting unless asked */
-    BOOL enabled = [value boolValue];
-    if (gReduceTransparencyPrefLoaded && gReduceTransparencyPrefValue == enabled) return;
-    gReduceTransparencyPrefLoaded = YES;
-    gReduceTransparencyPrefValue = enabled;
-    CFPreferencesSetAppValue(CFSTR("EnhancedBackgroundContrastEnabled"), enabled ? kCFBooleanTrue : kCFBooleanFalse, ACC_ACCESSIBILITY_DOMAIN);
-    CFPreferencesAppSynchronize(ACC_ACCESSIBILITY_DOMAIN);
-    CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(),
-                                        CFSTR("com.apple.accessibility.EnhanceBackgroundContrastChanged"),
-                                        NULL, NULL, YES);
+    @try {
+        id value = [prefs objectForKey:@"SystemReduceTransparency"];
+        if (!value) return; /* never override the user's system setting unless asked */
+        BOOL enabled = [value boolValue];
+        if (gReduceTransparencyPrefLoaded && gReduceTransparencyPrefValue == enabled) return;
+        gReduceTransparencyPrefLoaded = YES;
+        gReduceTransparencyPrefValue = enabled;
+        CFPreferencesSetAppValue(CFSTR("EnhancedBackgroundContrastEnabled"), enabled ? kCFBooleanTrue : kCFBooleanFalse, ACC_ACCESSIBILITY_DOMAIN);
+        CFPreferencesAppSynchronize(ACC_ACCESSIBILITY_DOMAIN);
+        CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(),
+                                            CFSTR("com.apple.accessibility.EnhanceBackgroundContrastChanged"),
+                                            NULL, NULL, YES);
+    } @catch (__unused id e) {}
 }
 
 static void ACCLoadPrefs(void) {
@@ -454,8 +456,10 @@ static void ACCPrefsChanged(CFNotificationCenterRef center,
                             CFDictionaryRef userInfo) {
     ACCLoadPrefs();
     /* Apply the system Reduce Transparency toggle only on explicit changes. */
-    NSDictionary *prefs = [NSDictionary dictionaryWithContentsOfFile:ACC_PREFS_PATH];
-    if ([prefs isKindOfClass:[NSDictionary class]]) ACCApplyReduceTransparencyPref(prefs);
+    @try {
+        NSDictionary *prefs = [NSDictionary dictionaryWithContentsOfFile:ACC_PREFS_PATH];
+        if ([prefs isKindOfClass:[NSDictionary class]]) ACCApplyReduceTransparencyPref(prefs);
+    } @catch (__unused id e) {}
 
     static BOOL refreshScheduled = NO;
     if (refreshScheduled) return;
